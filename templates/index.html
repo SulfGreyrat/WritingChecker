@@ -6,290 +6,325 @@
 <title>IELTS Grader</title>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg:#0c0e14; --surface:#13161f; --surface2:#1a1e2a; --surface3:#1f2436;
-  --border:#262b3a; --border2:#2e3448;
-  --accent:#4f8ef7; --accent2:#7b5ea7;
-  --green:#2ecc71; --red:#e74c3c; --yellow:#f39c12; --orange:#e67e22;
-  --text:#e8ecf5; --muted:#6b7394; --muted2:#4a516b;
-  --mono:'JetBrains Mono',monospace; --sans:'Syne',sans-serif;
+:root{
+  --bg:#0b0d13;--surf:#111420;--surf2:#171b27;--surf3:#1c2130;
+  --brd:#232736;--brd2:#2c3148;
+  --blue:#4a87f5;--purple:#7c5cb5;
+  --green:#27ae60;--red:#c0392b;--yellow:#d68910;
+  --txt:#dde3f0;--sub:#5e6880;--sub2:#3f4660;
+  --mono:'JetBrains Mono',monospace;--sans:'Syne',sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0;}
-body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;}
+html,body{height:100%;font-family:var(--sans);background:var(--bg);color:var(--txt);}
 
-/* HEADER */
-.header{background:linear-gradient(135deg,#0f1422,#161c2e);border-bottom:1px solid var(--border);padding:22px 36px;display:flex;align-items:center;justify-content:space-between;gap:16px;}
-.header h1{font-size:1.55rem;font-weight:800;letter-spacing:-.5px;background:linear-gradient(90deg,#4f8ef7,#a67bf7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
-.header p{color:var(--muted);font-size:.78rem;font-family:var(--mono);margin-top:2px;}
-.lm-chip{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:.78rem;font-family:var(--mono);cursor:pointer;transition:border-color .2s;}
-.lm-chip:hover{border-color:var(--accent);}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0;}
-.dot.on{background:var(--green);box-shadow:0 0 6px var(--green);}
+/* ── HEADER ── */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;
+  background:linear-gradient(135deg,#0d1020,#141828);border-bottom:1px solid var(--brd);gap:12px;}
+.hdr-title h1{font-size:1.45rem;font-weight:800;letter-spacing:-.4px;
+  background:linear-gradient(90deg,#4a87f5,#a07af0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hdr-title p{font-size:.72rem;font-family:var(--mono);color:var(--sub);margin-top:2px;}
+.lm-pill{display:flex;align-items:center;gap:7px;padding:6px 14px;
+  background:var(--surf2);border:1px solid var(--brd);border-radius:99px;
+  font-size:.73rem;font-family:var(--mono);cursor:pointer;transition:border-color .2s;}
+.lm-pill:hover{border-color:var(--blue);}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--sub);flex-shrink:0;}
+.dot.on{background:var(--green);box-shadow:0 0 5px var(--green);}
 .dot.off{background:var(--red);}
-.dot.spin{background:var(--yellow);animation:blink .8s infinite;}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.dot.blink{background:var(--yellow);animation:bl .8s infinite;}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.25}}
 
-/* TABS */
-.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface);padding:0 36px;}
-.tab{padding:12px 20px;font-size:.82rem;font-family:var(--mono);color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:color .2s,border-color .2s;white-space:nowrap;}
-.tab:hover{color:var(--text);}
-.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+/* ── TABS ── */
+.tabs{display:flex;background:var(--surf);border-bottom:1px solid var(--brd);padding:0 32px;}
+.tab{padding:11px 18px;font-size:.75rem;font-family:var(--mono);color:var(--sub);
+  cursor:pointer;border-bottom:2px solid transparent;transition:color .18s,border-color .18s;white-space:nowrap;}
+.tab:hover{color:var(--txt);}
+.tab.active{color:var(--blue);border-color:var(--blue);}
 
-/* MAIN CONTENT */
-.page{display:none;padding:28px 36px 60px;}
-.page.active{display:block;}
+/* ── PAGES ── */
+.pg{display:none;padding:24px 32px 60px;}
+.pg.active{display:block;}
 
-/* GRADER PAGE */
-.grader-layout{display:grid;grid-template-columns:400px 1fr;gap:24px;align-items:start;max-width:1300px;}
+/* ── GRADER LAYOUT ── */
+.grdr{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start;max-width:1280px;}
 
-/* PANEL */
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
-.panel-head{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;font-size:.72rem;font-family:var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase;}
-.panel-body{padding:20px;}
+/* ── PANEL ── */
+.pnl{background:var(--surf);border:1px solid var(--brd);border-radius:11px;overflow:hidden;}
+.pnl-hd{padding:12px 18px;border-bottom:1px solid var(--brd);
+  font-size:.68rem;font-family:var(--mono);color:var(--sub);letter-spacing:.08em;text-transform:uppercase;
+  display:flex;align-items:center;gap:7px;}
+.pnl-bd{padding:18px;}
 
-/* FORM */
-.field{margin-bottom:16px;}
-.field:last-child{margin-bottom:0;}
-.lbl{display:block;font-size:.72rem;font-family:var(--mono);color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;}
-.req{color:var(--red);margin-left:2px;}
-input[type=text],textarea{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--sans);font-size:.88rem;padding:9px 13px;transition:border-color .2s;outline:none;}
-input[type=text]:focus,textarea:focus{border-color:var(--accent);}
-textarea{resize:vertical;min-height:80px;line-height:1.5;}
-.file-drop{position:relative;background:var(--surface2);border:1.5px dashed var(--border2);border-radius:7px;padding:12px 14px;cursor:pointer;transition:border-color .2s,background .2s;}
-.file-drop:hover{border-color:var(--accent);background:var(--surface3);}
-.file-drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
-.file-drop .drop-label{font-size:.78rem;color:var(--muted);font-family:var(--mono);}
-.file-drop .drop-label span{color:var(--accent);}
-.fname{font-size:.72rem;color:var(--green);margin-top:4px;font-family:var(--mono);display:none;}
-.toggle-row{display:flex;gap:8px;}
-.toggle-opt{flex:1;text-align:center;padding:8px;border:1.5px solid var(--border);border-radius:7px;font-size:.78rem;cursor:pointer;transition:all .2s;font-family:var(--mono);color:var(--muted);}
-.toggle-opt input{display:none;}
-.toggle-opt.active{border-color:var(--accent);background:rgba(79,142,247,.1);color:var(--accent);}
-#task1-img-field{display:none;}
-.img-prev-wrap{margin-top:8px;display:none;text-align:center;}
-.img-prev-wrap img{max-height:120px;border-radius:6px;border:1px solid var(--border);}
-.btn-submit{width:100%;padding:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:9px;color:white;font-family:var(--sans);font-size:.95rem;font-weight:700;cursor:pointer;transition:opacity .2s,transform .1s;margin-top:4px;}
-.btn-submit:hover{opacity:.9;transform:translateY(-1px);}
-.btn-submit:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+/* ── FORM ── */
+.fld{margin-bottom:14px;}
+.lbl{display:block;font-size:.68rem;font-family:var(--mono);color:var(--sub);
+  margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;}
+.req{color:var(--red);}
+input[type=text],textarea{width:100%;background:var(--surf2);border:1.5px solid var(--brd);
+  border-radius:7px;color:var(--txt);font-family:var(--sans);font-size:.86rem;
+  padding:8px 12px;outline:none;transition:border-color .2s;}
+input[type=text]:focus,textarea:focus{border-color:var(--blue);}
+textarea{resize:vertical;min-height:76px;line-height:1.5;}
+.fdrop{position:relative;background:var(--surf2);border:1.5px dashed var(--brd2);
+  border-radius:7px;padding:11px 13px;cursor:pointer;transition:border-color .2s,background .15s;}
+.fdrop:hover{border-color:var(--blue);background:var(--surf3);}
+.fdrop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.fdrop .dlbl{font-size:.74rem;font-family:var(--mono);color:var(--sub);}
+.fdrop .dlbl b{color:var(--blue);font-weight:500;}
+.fn{font-size:.68rem;font-family:var(--mono);color:var(--green);margin-top:3px;display:none;}
+.trow{display:flex;gap:7px;}
+.topt{flex:1;text-align:center;padding:8px;border:1.5px solid var(--brd);border-radius:7px;
+  font-size:.74rem;font-family:var(--mono);color:var(--sub);cursor:pointer;transition:all .18s;}
+.topt input{display:none;}
+.topt.on{border-color:var(--blue);background:rgba(74,135,245,.09);color:var(--blue);}
+#imgfld{display:none;}
+.imgprev{margin-top:7px;display:none;text-align:center;}
+.imgprev img{max-height:110px;border-radius:6px;border:1px solid var(--brd);}
+.btn-go{width:100%;padding:11px;margin-top:4px;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  border:none;border-radius:8px;color:#fff;font-family:var(--sans);
+  font-size:.92rem;font-weight:700;cursor:pointer;transition:opacity .18s,transform .1s;}
+.btn-go:hover{opacity:.88;transform:translateY(-1px);}
+.btn-go:active{transform:none;}
+.btn-go:disabled{opacity:.38;cursor:not-allowed;transform:none;}
 
-/* MONITOR */
-.monitor-panel{position:sticky;top:20px;}
-.pbar-wrap{background:var(--surface2);border-radius:99px;height:5px;overflow:hidden;margin:12px 0 6px;}
-.pbar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;width:0%;transition:width .5s ease;}
-.pbar-meta{display:flex;justify-content:space-between;font-size:.72rem;font-family:var(--mono);color:var(--muted);}
-.student-list{margin-top:16px;display:flex;flex-direction:column;gap:8px;max-height:580px;overflow-y:auto;padding-right:3px;}
-.student-list::-webkit-scrollbar{width:3px;}
-.student-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+/* ── MONITOR ── */
+.mon{position:sticky;top:20px;}
+.pbar-bg{height:4px;background:var(--surf2);border-radius:99px;overflow:hidden;margin:10px 0 5px;}
+.pbar-fg{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));
+  border-radius:99px;width:0%;transition:width .4s ease;}
+.pmeta{display:flex;justify-content:space-between;font-size:.68rem;font-family:var(--mono);color:var(--sub);}
 
-/* STUDENT CARD */
-.s-card{background:var(--surface2);border:1px solid var(--border);border-radius:9px;overflow:hidden;transition:border-color .2s;}
-.s-card.active{border-color:var(--accent);}
-.s-card.done-ok{border-color:#243824;}
-.s-card.done-err{border-color:rgba(231,76,60,.4);}
-.s-head{padding:10px 14px;display:flex;align-items:center;gap:9px;cursor:pointer;}
-.s-avatar{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;flex-shrink:0;color:white;}
-.s-info{flex:1;min-width:0;}
-.s-name{font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.s-sub{font-size:.68rem;font-family:var(--mono);color:var(--muted);}
-.s-right{display:flex;align-items:center;gap:7px;flex-shrink:0;}
-.s-band{width:28px;height:28px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.82rem;font-weight:700;color:white;}
-.s-band.t2{background:linear-gradient(135deg,var(--accent2),#9b59b6);}
-.s-status{font-size:.65rem;font-family:var(--mono);padding:2px 7px;border-radius:99px;border:1px solid var(--border);color:var(--muted);background:var(--surface);}
-.s-status.run{background:rgba(79,142,247,.15);color:var(--accent);border-color:var(--accent);}
-.s-status.ok{background:rgba(46,204,113,.1);color:var(--green);border-color:var(--green);}
-.s-status.err{background:rgba(231,76,60,.1);color:var(--red);border-color:var(--red);}
-.spinner{width:11px;height:11px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;display:inline-block;vertical-align:middle;}
-@keyframes spin{to{transform:rotate(360deg)}}
-.s-body{display:none;padding:0 14px 12px;}
-.s-card.open .s-body{display:block;}
-.phase-line{font-size:.72rem;font-family:var(--mono);color:var(--accent);display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+/* ── STUDENT LIST ── */
+.slist{margin-top:14px;display:flex;flex-direction:column;gap:7px;
+  max-height:600px;overflow-y:auto;padding-right:2px;}
+.slist::-webkit-scrollbar{width:3px;}
+.slist::-webkit-scrollbar-thumb{background:var(--brd);border-radius:99px;}
 
-/* SCORE GRID */
-.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-.score-block{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:9px 11px;}
-.score-block h4{font-size:.65rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px;}
-.sc-row{display:flex;justify-content:space-between;align-items:center;font-size:.73rem;padding:2.5px 0;border-bottom:1px solid var(--border);}
-.sc-row:last-child{border-bottom:none;}
-.sc-row .cr{color:var(--muted);}
-.sc-val{font-family:var(--mono);font-weight:600;color:var(--accent);}
-.sc-overall{display:flex;justify-content:space-between;align-items:center;margin-top:7px;padding-top:7px;border-top:1px solid var(--border);font-size:.78rem;font-weight:600;}
-.sc-band{background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;font-family:var(--mono);font-size:.88rem;font-weight:700;width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;}
-.err-box{background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.3);border-radius:6px;padding:8px 11px;font-size:.75rem;color:#fc8a80;font-family:var(--mono);}
+/* ── STUDENT CARD ── */
+/* Cards use CSS transitions for smooth state changes — no outerHTML replacement */
+.sc{background:var(--surf2);border:1px solid var(--brd);border-radius:9px;overflow:hidden;
+  transition:border-color .25s;}
+.sc[data-state=running]{border-color:var(--blue);}
+.sc[data-state=done]{border-color:#1e3320;}
+.sc[data-state=err]{border-color:rgba(192,57,43,.45);}
+.sc-hd{padding:9px 13px;display:flex;align-items:center;gap:8px;cursor:pointer;
+  user-select:none;}
+.sc-av{width:28px;height:28px;border-radius:7px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  display:flex;align-items:center;justify-content:center;
+  font-size:.65rem;font-weight:700;color:#fff;}
+.sc-inf{flex:1;min-width:0;}
+.sc-nm{font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sc-id{font-size:.65rem;font-family:var(--mono);color:var(--sub);}
+.sc-rt{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+/* band badges — always present in DOM, hidden until score arrives */
+.band{width:26px;height:26px;border-radius:6px;
+  display:none;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:.78rem;font-weight:700;color:#fff;}
+.band.t1{background:linear-gradient(135deg,#3a7bd5,#5b5ea6);}
+.band.t2{background:linear-gradient(135deg,#6a4fa0,#8e44ad);}
+.band.vis{display:flex;}
+.stag{font-size:.62rem;font-family:var(--mono);padding:2px 7px;border-radius:99px;
+  border:1px solid var(--brd);color:var(--sub);background:var(--surf);}
+.stag.run{background:rgba(74,135,245,.13);color:var(--blue);border-color:rgba(74,135,245,.4);}
+.stag.ok{background:rgba(39,174,96,.1);color:var(--green);border-color:rgba(39,174,96,.35);}
+.stag.er{background:rgba(192,57,43,.1);color:#e57373;border-color:rgba(192,57,43,.35);}
+.spin{width:10px;height:10px;border:2px solid var(--brd2);border-top-color:var(--blue);
+  border-radius:50%;animation:sp .55s linear infinite;display:inline-block;vertical-align:middle;}
+@keyframes sp{to{transform:rotate(360deg)}}
 
-/* FEEDBACK */
-.feedback-btn{margin-top:8px;width:100%;padding:6px;background:transparent;border:1px solid var(--border2);border-radius:6px;color:var(--muted);font-family:var(--mono);font-size:.7rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:5px;}
-.feedback-btn:hover{border-color:var(--accent);color:var(--accent);}
-.feedback-wrap{display:none;margin-top:8px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:7px;font-size:.78rem;line-height:1.6;color:#b0bbd8;}
-.feedback-wrap.open{display:block;}
+.sc-bd{display:none;padding:0 13px 11px;}
+.sc.open .sc-bd{display:block;}
+.ph-line{font-size:.68rem;font-family:var(--mono);color:var(--blue);
+  display:flex;align-items:center;gap:5px;margin-bottom:6px;}
 
-/* EMPTY STATE */
-.empty-state{text-align:center;padding:40px 16px;color:var(--muted);}
-.empty-state .big{font-size:2.2rem;margin-bottom:8px;}
-.empty-state p{font-size:.78rem;font-family:var(--mono);}
+/* ── SCORE GRID ── */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.sblk{background:var(--surf);border:1px solid var(--brd);border-radius:7px;padding:8px 10px;}
+.sblk h4{font-size:.62rem;font-family:var(--mono);color:var(--sub);
+  text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.sr{display:flex;justify-content:space-between;align-items:center;
+  font-size:.7rem;padding:2px 0;border-bottom:1px solid var(--brd);}
+.sr:last-of-type{border-bottom:none;}
+.sr .cr{color:var(--sub);}
+.sv{font-family:var(--mono);font-weight:600;color:var(--blue);}
+.sovr{display:flex;justify-content:space-between;align-items:center;
+  margin-top:6px;padding-top:6px;border-top:1px solid var(--brd);font-size:.75rem;font-weight:600;}
+.sovr-band{width:28px;height:28px;border-radius:6px;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:.85rem;font-weight:700;color:#fff;}
+.errbox{background:rgba(192,57,43,.09);border:1px solid rgba(192,57,43,.28);
+  border-radius:6px;padding:7px 10px;font-size:.7rem;color:#e57373;font-family:var(--mono);}
 
-/* DOWNLOAD BAR */
-.dl-bar{display:none;margin-top:14px;padding:12px 14px;background:rgba(46,204,113,.07);border:1px solid rgba(46,204,113,.2);border-radius:9px;align-items:center;gap:10px;flex-wrap:wrap;}
-.dl-bar.show{display:flex;}
-.dl-bar span{font-size:.8rem;color:var(--green);flex:1;font-family:var(--mono);}
-.btn-dl{padding:6px 14px;border:1px solid var(--green);border-radius:6px;background:transparent;color:var(--green);font-family:var(--mono);font-size:.75rem;cursor:pointer;text-decoration:none;transition:background .2s;display:inline-flex;align-items:center;gap:5px;}
-.btn-dl:hover{background:rgba(46,204,113,.1);}
+/* ── FEEDBACK ── */
+.fb-btn{width:100%;margin-top:7px;padding:5px 10px;
+  background:transparent;border:1px solid var(--brd2);border-radius:6px;
+  color:var(--sub);font-family:var(--mono);font-size:.67rem;cursor:pointer;
+  transition:color .18s,border-color .18s;display:flex;align-items:center;gap:5px;justify-content:center;}
+.fb-btn:hover{border-color:var(--blue);color:var(--blue);}
+.fb-box{display:none;margin-top:7px;padding:9px 11px;
+  background:var(--surf);border:1px solid var(--brd);border-radius:6px;
+  font-size:.74rem;line-height:1.65;color:#9aaabb;}
+.fb-box.open{display:block;}
 
-/* HISTORY PAGE */
-.history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
-.history-header h2{font-size:1.2rem;font-weight:700;}
-.history-list{display:flex;flex-direction:column;gap:12px;max-width:1100px;}
-.h-session{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
-.h-session-head{padding:14px 18px;display:flex;align-items:center;gap:14px;cursor:pointer;}
-.h-session-head:hover{background:var(--surface2);}
-.h-sess-meta{flex:1;}
-.h-sess-name{font-size:.92rem;font-weight:600;}
-.h-sess-date{font-size:.72rem;font-family:var(--mono);color:var(--muted);margin-top:2px;}
-.h-badge{font-size:.72rem;font-family:var(--mono);padding:3px 9px;border-radius:99px;border:1px solid var(--border);color:var(--muted);background:var(--surface2);}
-.h-session-body{display:none;padding:0 18px 16px;border-top:1px solid var(--border);}
-.h-session.open .h-session-body{display:block;}
-.h-topics{margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.h-topic{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:9px 12px;}
-.h-topic label{font-size:.65rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;display:block;margin-bottom:4px;}
-.h-topic p{font-size:.8rem;line-height:1.4;color:var(--text);}
-.h-students{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;margin-top:10px;}
-.h-student-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
-.h-student-head{padding:9px 12px;display:flex;align-items:center;gap:8px;cursor:pointer;}
-.h-student-head:hover{background:var(--surface3);}
-.h-s-avatar{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;color:white;flex-shrink:0;}
-.h-s-name{font-size:.82rem;font-weight:600;flex:1;}
-.h-bands{display:flex;gap:4px;}
-.h-band-chip{font-size:.68rem;font-family:var(--mono);padding:2px 7px;border-radius:5px;font-weight:600;}
-.h-band-chip.t1{background:rgba(79,142,247,.2);color:var(--accent);}
-.h-band-chip.t2{background:rgba(123,94,167,.2);color:#a67bf7;}
-.h-student-body{display:none;padding:0 12px 10px;}
-.h-student-card.open .h-student-body{display:block;}
-.no-history{text-align:center;padding:60px;color:var(--muted);font-family:var(--mono);font-size:.85rem;}
+/* ── EMPTY / DL ── */
+.empty{text-align:center;padding:36px 16px;color:var(--sub);}
+.empty .ico{font-size:2rem;margin-bottom:7px;}
+.empty p{font-size:.74rem;font-family:var(--mono);}
+.dlbar{display:none;margin-top:12px;padding:11px 13px;
+  background:rgba(39,174,96,.07);border:1px solid rgba(39,174,96,.2);border-radius:8px;
+  align-items:center;gap:9px;flex-wrap:wrap;}
+.dlbar.vis{display:flex;}
+.dlbar span{font-size:.75rem;color:var(--green);flex:1;font-family:var(--mono);}
+.dln{padding:5px 13px;border:1px solid var(--green);border-radius:6px;
+  background:transparent;color:var(--green);font-family:var(--mono);font-size:.72rem;
+  text-decoration:none;transition:background .18s;display:inline-flex;align-items:center;gap:4px;}
+.dln:hover{background:rgba(39,174,96,.1);}
 
-@media(max-width:880px){
-  .grader-layout{grid-template-columns:1fr;}
-  .monitor-panel{position:static;}
-  .page,.header,.tabs{padding-left:16px;padding-right:16px;}
-  .h-topics{grid-template-columns:1fr;}
+/* ── HISTORY ── */
+.hist-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.hist-hdr h2{font-size:1.1rem;font-weight:700;}
+.hlst{display:flex;flex-direction:column;gap:10px;max-width:1100px;}
+.hsess{background:var(--surf);border:1px solid var(--brd);border-radius:10px;overflow:hidden;}
+.hsess-hd{padding:13px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;}
+.hsess-hd:hover{background:var(--surf2);}
+.hsess-meta{flex:1;}
+.hsess-nm{font-size:.88rem;font-weight:600;}
+.hsess-dt{font-size:.68rem;font-family:var(--mono);color:var(--sub);margin-top:2px;}
+.hbadge{font-size:.68rem;font-family:var(--mono);padding:3px 9px;border-radius:99px;
+  border:1px solid var(--brd);color:var(--sub);background:var(--surf2);}
+.hsess-bd{display:none;padding:0 16px 14px;border-top:1px solid var(--brd);}
+.hsess.open .hsess-bd{display:block;}
+.htopics{margin:10px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.htopic{background:var(--surf2);border:1px solid var(--brd);border-radius:7px;padding:8px 11px;}
+.htopic label{font-size:.62rem;font-family:var(--mono);color:var(--sub);
+  text-transform:uppercase;display:block;margin-bottom:3px;}
+.htopic p{font-size:.77rem;line-height:1.4;}
+.hstus{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:7px;margin-top:8px;}
+.hsc{background:var(--surf2);border:1px solid var(--brd);border-radius:8px;overflow:hidden;}
+.hsc-hd{padding:8px 11px;display:flex;align-items:center;gap:7px;cursor:pointer;}
+.hsc-hd:hover{background:var(--surf3);}
+.hsc-av{width:24px;height:24px;border-radius:6px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:700;color:#fff;}
+.hsc-nm{font-size:.78rem;font-weight:600;flex:1;}
+.hchips{display:flex;gap:4px;}
+.hchip{font-size:.64rem;font-family:var(--mono);padding:2px 7px;border-radius:5px;font-weight:600;}
+.hchip.t1{background:rgba(74,135,245,.18);color:#7ab0ff;}
+.hchip.t2{background:rgba(124,92,181,.18);color:#b090e8;}
+.hsc-bd{display:none;padding:0 11px 9px;}
+.hsc.open .hsc-bd{display:block;}
+.no-hist{text-align:center;padding:50px;color:var(--sub);font-family:var(--mono);font-size:.8rem;}
+
+@media(max-width:860px){
+  .grdr{grid-template-columns:1fr;}
+  .mon{position:static;}
+  .pg,.hdr,.tabs{padding-left:14px;padding-right:14px;}
+  .htopics{grid-template-columns:1fr;}
 }
 </style>
 </head>
 <body>
 
-<div class="header">
-  <div>
+<div class="hdr">
+  <div class="hdr-title">
     <h1>IELTS Writing Grader</h1>
-    <p>// AI-powered scoring via LM Studio</p>
+    <p>// AI scoring via LM Studio</p>
   </div>
-  <div class="lm-chip" onclick="checkLM()">
-    <div class="dot spin" id="lm-dot"></div>
-    <span id="lm-txt">Checking...</span>
+  <div class="lm-pill" onclick="checkLM()">
+    <div class="dot blink" id="lmdot"></div>
+    <span id="lmtxt">Checking...</span>
   </div>
 </div>
 
 <div class="tabs">
-  <div class="tab active" onclick="showTab('grader',this)">▶ Grade Essays</div>
-  <div class="tab" onclick="showTab('history',this);loadHistory()">🕘 History</div>
+  <div class="tab active" onclick="goTab('grader',this)">▶ Grade Essays</div>
+  <div class="tab" onclick="goTab('history',this);loadHist()">🕘 History</div>
 </div>
 
-<!-- ===== GRADER PAGE ===== -->
-<div class="page active" id="page-grader">
-<div class="grader-layout">
+<!-- ===== GRADER ===== -->
+<div class="pg active" id="pg-grader">
+<div class="grdr">
 
-  <!-- LEFT FORM -->
   <div>
-    <div class="panel">
-      <div class="panel-head">📂 Upload &amp; Configure</div>
-      <div class="panel-body">
-        <form id="main-form">
-
-          <div class="field">
+    <div class="pnl">
+      <div class="pnl-hd">📂 Upload &amp; Configure</div>
+      <div class="pnl-bd">
+        <form id="mform">
+          <div class="fld">
             <label class="lbl">Session Name</label>
             <input type="text" name="session_name" placeholder="e.g. Mock Exam May 2025">
           </div>
-
-          <div class="field">
+          <div class="fld">
             <label class="lbl">Essays DOCX <span class="req">*</span></label>
-            <div class="file-drop">
-              <input type="file" name="essays_file" accept=".docx" required id="fi-essays">
-              <div class="drop-label">Drop file or <span>browse</span></div>
-              <div class="fname" id="fn-essays"></div>
+            <div class="fdrop">
+              <input type="file" name="essays_file" accept=".docx" required id="fi-e">
+              <div class="dlbl">Drop file or <b>browse</b></div>
+              <div class="fn" id="fn-e"></div>
             </div>
           </div>
-
-          <div class="field">
+          <div class="fld">
             <label class="lbl">Excel Template (optional)</label>
-            <div class="file-drop">
-              <input type="file" name="xlsx_file" accept=".xlsx" id="fi-xlsx">
-              <div class="drop-label">Drop .xlsx or <span>browse</span></div>
-              <div class="fname" id="fn-xlsx"></div>
+            <div class="fdrop">
+              <input type="file" name="xlsx_file" accept=".xlsx" id="fi-x">
+              <div class="dlbl">Drop .xlsx or <b>browse</b></div>
+              <div class="fn" id="fn-x"></div>
             </div>
           </div>
-
-          <div class="field">
+          <div class="fld">
             <label class="lbl">Task 1 Prompt <span class="req">*</span></label>
-            <textarea name="task1_topic" placeholder="Paste Task 1 prompt here..." required></textarea>
+            <textarea name="task1_topic" placeholder="Paste Task 1 prompt..." required></textarea>
           </div>
-
-          <div class="field">
-            <label class="lbl">Task 1 includes a visual?</label>
-            <div class="toggle-row">
-              <label class="toggle-opt active" id="opt-no" onclick="setVisual(false)">
+          <div class="fld">
+            <label class="lbl">Task 1 — visual included?</label>
+            <div class="trow">
+              <label class="topt on" id="opt-n" onclick="setVis(false)">
                 <input type="radio" name="has_image" value="no" checked> No visual
               </label>
-              <label class="toggle-opt" id="opt-yes" onclick="setVisual(true)">
+              <label class="topt" id="opt-y" onclick="setVis(true)">
                 <input type="radio" name="has_image" value="yes"> Has chart / diagram
               </label>
             </div>
           </div>
-
-          <div class="field" id="task1-img-field">
+          <div class="fld" id="imgfld">
             <label class="lbl">Task 1 Image <span class="req">*</span></label>
-            <div class="file-drop">
-              <input type="file" name="task1_image" accept="image/*" id="fi-img">
-              <div class="drop-label">Upload chart/diagram — <span>browse</span></div>
-              <div class="fname" id="fn-img"></div>
+            <div class="fdrop">
+              <input type="file" name="task1_image" accept="image/*" id="fi-i">
+              <div class="dlbl">Upload chart/diagram — <b>browse</b></div>
+              <div class="fn" id="fn-i"></div>
             </div>
-            <div class="img-prev-wrap" id="img-prev-wrap">
-              <img id="img-prev" src="" alt="">
-            </div>
+            <div class="imgprev" id="iprev"><img id="iimg" src="" alt=""></div>
           </div>
-
-          <div class="field">
+          <div class="fld">
             <label class="lbl">Task 2 Prompt <span class="req">*</span></label>
-            <textarea name="task2_topic" placeholder="Paste Task 2 prompt here..." required></textarea>
+            <textarea name="task2_topic" placeholder="Paste Task 2 prompt..." required></textarea>
           </div>
-
-          <button type="submit" class="btn-submit" id="submit-btn">▶ Start Grading</button>
+          <button type="submit" class="btn-go" id="gobtn">▶ Start Grading</button>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- RIGHT MONITOR -->
-  <div class="monitor-panel">
-    <div class="panel">
-      <div class="panel-head">📡 Live Monitor</div>
-      <div class="panel-body">
-        <div id="progress-wrap" style="display:none">
+  <div class="mon">
+    <div class="pnl">
+      <div class="pnl-hd">📡 Live Monitor</div>
+      <div class="pnl-bd">
+        <div id="pbwrap" style="display:none">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:.72rem;font-family:var(--mono);color:var(--muted)">Progress</span>
-            <span style="font-size:.72rem;font-family:var(--mono)"><span id="p-done">0</span>/<span id="p-total">0</span></span>
+            <span style="font-size:.68rem;font-family:var(--mono);color:var(--sub)">Progress</span>
+            <span style="font-size:.68rem;font-family:var(--mono)"><span id="pdone">0</span>/<span id="ptot">0</span></span>
           </div>
-          <div class="pbar-wrap"><div class="pbar-fill" id="pbar"></div></div>
-          <div class="pbar-meta"><span id="p-status">Waiting...</span><span id="p-pct">0%</span></div>
+          <div class="pbar-bg"><div class="pbar-fg" id="pbar"></div></div>
+          <div class="pmeta"><span id="pst">Waiting...</span><span id="ppct">0%</span></div>
         </div>
-
-        <div class="dl-bar" id="dl-bar">
+        <div class="dlbar" id="dlbar">
           <span>✅ Grading complete!</span>
-          <a href="/download/results.xlsx" class="btn-dl">⬇ Excel</a>
-          <a href="/download/results.docx" class="btn-dl">⬇ Word</a>
+          <a href="/download/results.xlsx" class="dln">⬇ Excel</a>
+          <a href="/download/results.docx" class="dln">⬇ Word</a>
         </div>
-
-        <div id="student-list" class="student-list">
-          <div class="empty-state">
-            <div class="big">🎓</div>
-            <p>Upload essays to begin grading</p>
-          </div>
+        <div id="slist" class="slist">
+          <div class="empty"><div class="ico">🎓</div><p>Upload essays to begin</p></div>
         </div>
       </div>
     </div>
@@ -298,253 +333,298 @@ textarea{resize:vertical;min-height:80px;line-height:1.5;}
 </div>
 </div>
 
-<!-- ===== HISTORY PAGE ===== -->
-<div class="page" id="page-history">
-  <div class="history-header">
+<!-- ===== HISTORY ===== -->
+<div class="pg" id="pg-history">
+  <div class="hist-hdr">
     <h2>Grading History</h2>
-    <span style="font-size:.75rem;font-family:var(--mono);color:var(--muted)">Saved across restarts • last 50 sessions</span>
+    <span style="font-size:.7rem;font-family:var(--mono);color:var(--sub)">Saved on disk · last 50 sessions</span>
   </div>
-  <div class="history-list" id="history-list">
-    <div class="no-history">Loading history...</div>
-  </div>
+  <div class="hlst" id="hlst"><div class="no-hist">Loading...</div></div>
 </div>
 
 <script>
-// ===== TABS =====
-function showTab(id, el) {
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+// ── TABS ──
+function goTab(id,el){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  document.getElementById('page-'+id).classList.add('active');
+  document.getElementById('pg-'+id).classList.add('active');
   el.classList.add('active');
 }
 
-// ===== LM CHECK =====
-function checkLM() {
-  const dot=document.getElementById('lm-dot'), txt=document.getElementById('lm-txt');
-  dot.className='dot spin'; txt.textContent='Checking...';
-  fetch('/lm_test').then(r=>r.json()).then(d=>{
-    if(d.result&&!d.result.startsWith('ERROR')){dot.className='dot on';txt.textContent='Connected';}
-    else{dot.className='dot off';txt.textContent='Not connected';}
-  }).catch(()=>{dot.className='dot off';txt.textContent='localhost:1234 unreachable';});
+// ── LM CHECK ──
+function checkLM(){
+  const d=document.getElementById('lmdot'),t=document.getElementById('lmtxt');
+  d.className='dot blink';t.textContent='Checking...';
+  fetch('/lm_test').then(r=>r.json()).then(j=>{
+    if(j.result&&!j.result.startsWith('ERROR')){d.className='dot on';t.textContent='Connected';}
+    else{d.className='dot off';t.textContent='Not connected';}
+  }).catch(()=>{d.className='dot off';t.textContent='localhost:1234 unreachable';});
 }
 checkLM();
 
-// ===== VISUAL TOGGLE =====
-function setVisual(val) {
-  document.getElementById('task1-img-field').style.display = val?'block':'none';
-  document.getElementById('opt-yes').classList.toggle('active',val);
-  document.getElementById('opt-no').classList.toggle('active',!val);
-  document.querySelector('#opt-yes input').checked = val;
-  document.querySelector('#opt-no input').checked = !val;
+// ── VISUAL TOGGLE ──
+function setVis(v){
+  document.getElementById('imgfld').style.display=v?'block':'none';
+  document.getElementById('opt-y').classList.toggle('on',v);
+  document.getElementById('opt-n').classList.toggle('on',!v);
+  document.querySelector('#opt-y input').checked=v;
+  document.querySelector('#opt-n input').checked=!v;
 }
 
-// ===== FILE INPUTS =====
-[['fi-essays','fn-essays'],['fi-xlsx','fn-xlsx'],['fi-img','fn-img']].forEach(([id,nid])=>{
-  document.getElementById(id).addEventListener('change',function(){
-    if(this.files[0]){document.getElementById(nid).textContent=this.files[0].name;document.getElementById(nid).style.display='block';}
+// ── FILE INPUTS ──
+[['fi-e','fn-e'],['fi-x','fn-x'],['fi-i','fn-i']].forEach(([fi,fn])=>{
+  const el=document.getElementById(fi);
+  if(el) el.addEventListener('change',function(){
+    if(this.files[0]){const n=document.getElementById(fn);n.textContent=this.files[0].name;n.style.display='block';}
   });
 });
-document.getElementById('fi-img').addEventListener('change',function(){
+document.getElementById('fi-i').addEventListener('change',function(){
   if(!this.files[0])return;
   const r=new FileReader();
-  r.onload=e=>{document.getElementById('img-prev').src=e.target.result;document.getElementById('img-prev-wrap').style.display='block';};
+  r.onload=e=>{document.getElementById('iimg').src=e.target.result;document.getElementById('iprev').style.display='block';};
   r.readAsDataURL(this.files[0]);
 });
 
-// ===== FORM SUBMIT =====
-let allStudents=[];
-document.getElementById('main-form').addEventListener('submit',function(e){
+// ── STATE ──
+// studentMap: name -> { data object }
+// cardMap:    name -> DOM element (.sc)
+let studentMap={}, cardMap={};
+
+// ── FORM SUBMIT ──
+document.getElementById('mform').addEventListener('submit',function(e){
   e.preventDefault();
-  const btn=document.getElementById('submit-btn');
-  btn.disabled=true; btn.textContent='⏳ Uploading...';
+  const btn=document.getElementById('gobtn');
+  btn.disabled=true;btn.textContent='⏳ Uploading...';
+  studentMap={};cardMap={};
   const fd=new FormData(this);
-  fetch('/upload',{method:'POST',body:fd}).then(r=>r.json()).then(data=>{
-    if(data.error){alert('Error: '+data.error);btn.disabled=false;btn.textContent='▶ Start Grading';return;}
-    document.getElementById('progress-wrap').style.display='block';
-    document.getElementById('p-total').textContent=data.total;
-    document.getElementById('dl-bar').classList.remove('show');
-    allStudents=[]; renderStudentList();
+  fetch('/upload',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+    if(d.error){alert('Error: '+d.error);btn.disabled=false;btn.textContent='▶ Start Grading';return;}
+    document.getElementById('pbwrap').style.display='block';
+    document.getElementById('ptot').textContent=d.total;
+    document.getElementById('dlbar').classList.remove('vis');
+    const sl=document.getElementById('slist');
+    sl.innerHTML='<div class="empty"><div class="ico">⏳</div><p>Waiting for first result...</p></div>';
     pollProgress();
   }).catch(err=>{alert('Upload failed: '+err);btn.disabled=false;btn.textContent='▶ Start Grading';});
 });
 
-// ===== POLL =====
+// ── POLL ──
+let _pollTimer=null;
 function pollProgress(){
-  fetch('/progress').then(r=>r.json()).then(state=>{
-    syncState(state);
-    if(state.running||(state.total>0&&state.done<state.total)){
-      setTimeout(pollProgress,700);
-    } else if(state.done>=state.total&&state.total>0&&state.current_phase==='done'){
-      syncState(state);
-      document.getElementById('dl-bar').classList.add('show');
-      document.getElementById('submit-btn').disabled=false;
-      document.getElementById('submit-btn').textContent='▶ Start Grading';
+  fetch('/progress').then(r=>r.json()).then(s=>{
+    applyState(s);
+    if(s.running||(s.total>0&&s.done<s.total)){
+      _pollTimer=setTimeout(pollProgress,700);
+    } else if(s.current_phase==='done'&&s.done>=s.total&&s.total>0){
+      applyState(s);
+      document.getElementById('dlbar').classList.add('vis');
+      document.getElementById('gobtn').disabled=false;
+      document.getElementById('gobtn').textContent='▶ Start Grading';
     } else {
-      setTimeout(pollProgress,700);
+      _pollTimer=setTimeout(pollProgress,700);
     }
-    if(state.error){document.getElementById('p-status').textContent='❌ '+state.error;}
-  }).catch(()=>setTimeout(pollProgress,1500));
+    if(s.error) document.getElementById('pst').textContent='❌ '+s.error;
+  }).catch(()=>{ _pollTimer=setTimeout(pollProgress,1500); });
 }
 
-function syncState(state){
-  const done=state.done||0, total=state.total||0;
-  const pct=total>0?Math.round(done/total*100):0;
+function applyState(s){
+  // progress bar
+  const done=s.done||0,tot=s.total||0,pct=tot>0?Math.round(done/tot*100):0;
   document.getElementById('pbar').style.width=pct+'%';
-  document.getElementById('p-done').textContent=done;
-  document.getElementById('p-total').textContent=total;
-  document.getElementById('p-pct').textContent=pct+'%';
-  const phase=state.current_phase||'', cur=state.current||'';
-  if(phase==='done') document.getElementById('p-status').textContent='✅ Done!';
-  else if(cur&&phase) document.getElementById('p-status').textContent=`${cur} — ${phase==='task1'?'Task 1':phase==='task2'?'Task 2':'...'}`;
+  document.getElementById('pdone').textContent=done;
+  document.getElementById('ptot').textContent=tot;
+  document.getElementById('ppct').textContent=pct+'%';
+  const ph=s.current_phase||'',cur=s.current||'';
+  if(ph==='done') document.getElementById('pst').textContent='✅ Done!';
+  else if(cur) document.getElementById('pst').textContent=cur+(ph==='task1'?' — Task 1':ph==='task2'?' — Task 2':'');
 
-  const results=state.results||[];
-  const doneNames=new Set(results.map(r=>r.student));
-  results.forEach(r=>{
-    const ex=allStudents.find(s=>s.student===r.student);
-    if(ex) Object.assign(ex,r,{displayStatus:'done'});
-    else allStudents.push({...r,displayStatus:'done'});
-  });
-  if(state.running&&state.current&&!doneNames.has(state.current)){
-    const ex=allStudents.find(s=>s.student===state.current);
-    if(!ex) allStudents.push({student:state.current,displayStatus:'running',currentPhase:state.current_phase});
-    else{ex.displayStatus='running';ex.currentPhase=state.current_phase;}
+  // update/create cards for finished students
+  (s.results||[]).forEach(r=>upsertCard(r,'done'));
+  // update/create card for currently running student
+  if(s.running&&s.current){
+    const inDone=(s.results||[]).some(r=>r.student===s.current);
+    if(!inDone) upsertCard({student:s.current,student_id:''},{displayStatus:'running',phase:ph});
+    else patchCardState(s.current,'done');
   }
-  renderStudentList();
 }
 
-// ===== RENDER LIVE LIST =====
-function renderStudentList(){
-  const list=document.getElementById('student-list');
-  if(!allStudents.length){
-    list.innerHTML='<div class="empty-state"><div class="big">🎓</div><p>Upload essays to begin grading</p></div>';
-    return;
+// ── CARD MANAGEMENT (patch, no outerHTML) ──
+function upsertCard(rdata, stateOrObj){
+  const name=rdata.student;
+  if(!cardMap[name]){
+    createCard(name, rdata.student_id||'');
   }
-  const sorted=[...allStudents].sort((a,b)=>a.displayStatus==='running'?-1:b.displayStatus==='running'?1:0);
-  sorted.forEach(s=>{
-    const existEl=list.querySelector(`[data-name="${CSS.escape(s.student)}"]`);
-    const html=buildStudentCard(s);
-    if(existEl){
-      const wasOpen=existEl.classList.contains('open');
-      existEl.outerHTML=html;
-      const newEl=list.querySelector(`[data-name="${CSS.escape(s.student)}"]`);
-      if(newEl&&wasOpen) newEl.classList.add('open');
-    } else {
-      list.insertAdjacentHTML('afterbegin',html);
-    }
-  });
+  // update data
+  if(!studentMap[name]) studentMap[name]={};
+  Object.assign(studentMap[name], rdata);
+  if(typeof stateOrObj==='string') studentMap[name].displayStatus=stateOrObj;
+
+  patchCard(name);
 }
 
-function buildStudentCard(s){
-  const initials=s.student.split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+function createCard(name,sid){
+  const sl=document.getElementById('slist');
+  // remove empty placeholder
+  const emp=sl.querySelector('.empty');
+  if(emp) emp.remove();
+
+  const el=document.createElement('div');
+  el.className='sc';
+  el.dataset.name=name;
+  const ini=name.split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+  el.innerHTML=`
+    <div class="sc-hd" onclick="this.parentElement.classList.toggle('open')">
+      <div class="sc-av">${ini}</div>
+      <div class="sc-inf">
+        <div class="sc-nm">${esc(name)}</div>
+        ${sid?`<div class="sc-id">${esc(sid)}</div>`:''}
+      </div>
+      <div class="sc-rt">
+        <div class="band t1" id="b1-${uid(name)}"></div>
+        <div class="band t2" id="b2-${uid(name)}"></div>
+        <span class="stag" id="st-${uid(name)}"></span>
+      </div>
+    </div>
+    <div class="sc-bd" id="bd-${uid(name)}"></div>`;
+  sl.prepend(el);
+  cardMap[name]=el;
+}
+
+function patchCard(name){
+  const el=cardMap[name];
+  if(!el) return;
+  const s=studentMap[name]||{};
   const isRun=s.displayStatus==='running';
   const isDone=s.displayStatus==='done';
   const t1=s.task1_scores||{}, t2=s.task2_scores||{};
   const hasErr=!!(t1.error||t2.error);
-  const cardCls=isRun?'active':isDone&&hasErr?'done-err':isDone?'done-ok':'';
-  const openCls=isRun?'open':'';
+  const u=uid(name);
 
-  let statusHtml='';
-  if(isRun){const ph=s.currentPhase==='task1'?'Task 1':'Task 2';statusHtml=`<span class="s-status run"><span class="spinner"></span> ${ph}</span>`;}
-  else if(isDone&&hasErr) statusHtml='<span class="s-status err">error</span>';
-  else if(isDone) statusHtml='<span class="s-status ok">done</span>';
+  // state attribute → CSS border color via attribute selector
+  el.setAttribute('data-state', isRun?'running': hasErr?'err':'done');
 
-  const t1band=t1.overall!==undefined?`<div class="s-band">${t1.overall}</div>`:'';
-  const t2band=t2.overall!==undefined?`<div class="s-band t2">${t2.overall}</div>`:'';
+  // band badges
+  const b1=document.getElementById('b1-'+u);
+  const b2=document.getElementById('b2-'+u);
+  if(b1&&t1.overall!==undefined){b1.textContent=t1.overall;b1.classList.add('vis');}
+  if(b2&&t2.overall!==undefined){b2.textContent=t2.overall;b2.classList.add('vis');}
 
-  let body='';
-  if(isRun){body=`<div class="phase-line"><span class="spinner"></span>Evaluating ${s.currentPhase==='task1'?'Task 1':'Task 2'}...</div>`;}
-  else if(isDone){body=buildScoreGrid(t1,t2,s.student);}
+  // status tag
+  const stEl=document.getElementById('st-'+u);
+  if(stEl){
+    if(isRun){
+      const ph=s.currentPhase||s.phase||'';
+      stEl.className='stag run';
+      stEl.innerHTML=`<span class="spin"></span> ${ph==='task1'?'Task 1':ph==='task2'?'Task 2':'...'}`;
+    } else if(hasErr){stEl.className='stag er';stEl.textContent='error';}
+    else if(isDone){stEl.className='stag ok';stEl.textContent='done';}
+    else{stEl.className='stag';stEl.textContent='';}
+  }
 
-  return `<div class="s-card ${cardCls} ${openCls}" data-name="${s.student.replace(/"/g,'&quot;')}">
-    <div class="s-head" onclick="this.parentElement.classList.toggle('open')">
-      <div class="s-avatar">${initials}</div>
-      <div class="s-info">
-        <div class="s-name">${s.student}</div>
-        ${s.student_id?`<div class="s-sub">${s.student_id}</div>`:''}
-      </div>
-      <div class="s-right">${t1band}${t2band}${statusHtml}</div>
-    </div>
-    <div class="s-body">${body}</div>
-  </div>`;
+  // body — only rewrite when transitioning to done, or currently running phase changed
+  const bd=document.getElementById('bd-'+u);
+  if(!bd) return;
+  if(isRun){
+    const ph=s.currentPhase||s.phase||'';
+    bd.innerHTML=`<div class="ph-line"><span class="spin"></span>Evaluating ${ph==='task1'?'Task 1':ph==='task2'?'Task 2':'...'}...</div>`;
+    el.classList.add('open');
+  } else if(isDone && !bd.dataset.rendered){
+    bd.innerHTML=buildScoreGrid(t1,t2,name);
+    bd.dataset.rendered='1';
+  }
 }
 
-function buildScoreGrid(t1,t2,studentKey){
-  return `<div class="score-grid">
-    ${buildBlock('Task 1',t1,[['task_achievement','Task Achievement'],['coherence','Coherence'],['lexical','Lexical'],['grammar','Grammar']],'t1',studentKey)}
-    ${buildBlock('Task 2',t2,[['task_response','Task Response'],['coherence','Coherence'],['lexical','Lexical'],['grammar','Grammar']],'t2',studentKey)}
-  </div>`;
+function patchCardState(name, state){
+  if(!studentMap[name]) studentMap[name]={};
+  studentMap[name].displayStatus=state;
+  patchCard(name);
 }
 
-function buildBlock(title,sc,criteria,tid,studentKey){
-  if(!sc||!Object.keys(sc).filter(k=>k!=='feedback').length)
-    return `<div class="score-block"><h4>${title}</h4><div class="s-sub" style="font-family:var(--mono)">no data</div></div>`;
-  if(sc.error)
-    return `<div class="score-block"><h4>${title}</h4><div class="err-box">${sc.error}</div></div>`;
-  const rows=criteria.map(([k,l])=>
-    `<div class="sc-row"><span class="cr">${l}</span><span class="sc-val">${sc[k]!==undefined?sc[k]:'—'}</span></div>`
+// ── SCORE GRID ──
+function buildScoreGrid(t1,t2,key){
+  if(!t1||!Object.keys(t1).some(k=>k!=='error'&&t1[k]!==undefined))
+    return `<div class="sblk"><h4>Task 1</h4><div style="color:var(--sub);font-family:var(--mono);font-size:.7rem">no data</div></div>`;
+  if(t1.error)
+    return `<div class="sblk"><h4>Task 1</h4><div class="errbox">${esc(t1.error)}</div></div>`;
+  
+  const t1Rows=[['task_achievement','Task Achievement'],['coherence','Coherence'],['lexical','Lexical'],['grammar','Grammar']];
+  const t1Rs=t1Rows.map(([k,l])=>
+    `<div class="sr"><span class="cr">${l}</span><span class="sv">${t1[k]!==undefined?t1[k]:'—'}</span></div>`
   ).join('');
-  const overall=sc.overall!==undefined
-    ?`<div class="sc-overall"><span>Overall</span><div class="sc-band">${sc.overall}</div></div>`:'';
-  const fbKey=`${studentKey}_${tid}`;
-  const fbHtml=sc.feedback
-    ?`<button class="feedback-btn" onclick="toggleFeedback('${fbKey}',this)">💬 Examiner Feedback</button>
-       <div class="feedback-wrap" id="fb-${fbKey}">${sc.feedback}</div>`:'';
-  return `<div class="score-block"><h4>${title}</h4>${rows}${overall}${fbHtml}</div>`;
+  const t1Ovr=t1.overall!==undefined
+    ?`<div class="sovr"><span>Overall Band</span><div class="sovr-band">${t1.overall}</div></div>`:'';
+  
+  if(!t2||!Object.keys(t2).some(k=>k!=='error'&&t2[k]!==undefined))
+    return `<div class="sblk"><h4>Task 2</h4><div style="color:var(--sub);font-family:var(--mono);font-size:.7rem">no data</div></div>`;
+  if(t2.error)
+    return `<div class="sblk"><h4>Task 2</h4><div class="errbox">${esc(t2.error)}</div></div>`;
+  
+  const t2Rows=[['task_response','Task Response'],['coherence','Coherence'],['lexical','Lexical'],['grammar','Grammar']];
+  const t2Rs=t2Rows.map(([k,l])=>
+    `<div class="sr"><span class="cr">${l}</span><span class="sv">${t2[k]!==undefined?t2[k]:'—'}</span></div>`
+  ).join('');
+  const t2Ovr=t2.overall!==undefined
+    ?`<div class="sovr"><span>Overall Band</span><div class="sovr-band">${t2.overall}</div></div>`:'';
+  
+  return `<div class="sgrid">
+    <div class="sblk"><h4>Task 1</h4>${t1Rs}${t1Ovr}</div>
+    <div class="sblk"><h4>Task 2</h4>${t2Rs}${t2Ovr}</div>
+  </div>`;
 }
 
-function toggleFeedback(key,btn){
-  const el=document.getElementById('fb-'+key);
-  if(!el)return;
+function toggleFb(k,btn){
+  const el=document.getElementById('fb-'+k);if(!el)return;
   el.classList.toggle('open');
   btn.textContent=el.classList.contains('open')?'▲ Hide Feedback':'💬 Examiner Feedback';
 }
 
-// ===== HISTORY =====
-let historyLoaded=false;
-function loadHistory(){
+// ── UTILS ──
+function uid(name){return name.replace(/[^a-zA-Z0-9]/g,'_');}
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+// ── HISTORY ──
+function loadHist(){
   fetch('/history').then(r=>r.json()).then(data=>{
-    const list=document.getElementById('history-list');
-    if(!data.length){list.innerHTML='<div class="no-history">No grading history yet. Complete a grading session to see it here.</div>';return;}
-    list.innerHTML='';
-    data.forEach(session=>{
+    const lst=document.getElementById('hlst');
+    if(!data.length){lst.innerHTML='<div class="no-hist">No sessions yet. Complete a grading run to see history here.</div>';return;}
+    lst.innerHTML='';
+    data.forEach(sess=>{
       const el=document.createElement('div');
-      el.className='h-session';
-      const students=session.results||[];
+      el.className='hsess';
+      const studs=sess.results||[];
       el.innerHTML=`
-        <div class="h-session-head" onclick="this.parentElement.classList.toggle('open')">
-          <div class="h-sess-meta">
-            <div class="h-sess-name">${session.name||'Unnamed Session'}</div>
-            <div class="h-sess-date">📅 ${session.date}</div>
+        <div class="hsess-hd" onclick="this.parentElement.classList.toggle('open')">
+          <div class="hsess-meta">
+            <div class="hsess-nm">${esc(sess.name||'Unnamed Session')}</div>
+            <div class="hsess-dt">📅 ${sess.date}</div>
           </div>
-          <div class="h-badge">${session.student_count} students</div>
+          <div class="hbadge">${sess.student_count} students</div>
         </div>
-        <div class="h-session-body">
-          <div class="h-topics">
-            <div class="h-topic"><label>Task 1 Prompt</label><p>${session.task1_topic||'—'}</p></div>
-            <div class="h-topic"><label>Task 2 Prompt</label><p>${session.task2_topic||'—'}</p></div>
+        <div class="hsess-bd">
+          <div class="htopics">
+            <div class="htopic"><label>Task 1</label><p>${esc(sess.task1_topic||'—')}</p></div>
+            <div class="htopic"><label>Task 2</label><p>${esc(sess.task2_topic||'—')}</p></div>
           </div>
-          <div class="h-students">${students.map(s=>buildHistoryStudent(s)).join('')}</div>
+          <div class="hstus">${studs.map(s=>hstu(s,sess.id)).join('')}</div>
         </div>`;
-      list.appendChild(el);
+      lst.appendChild(el);
     });
-  }).catch(()=>{document.getElementById('history-list').innerHTML='<div class="no-history">Failed to load history.</div>';});
+  }).catch(()=>{document.getElementById('hlst').innerHTML='<div class="no-hist">Failed to load history.</div>';});
 }
 
-function buildHistoryStudent(s){
-  const t1=s.task1_scores||{}, t2=s.task2_scores||{};
-  const initials=s.student.split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
-  const b1=t1.overall!==undefined?`<span class="h-band-chip t1">T1: ${t1.overall}</span>`:'';
-  const b2=t2.overall!==undefined?`<span class="h-band-chip t2">T2: ${t2.overall}</span>`:'';
-  const skey=s.student+'_hist_'+Math.random().toString(36).slice(2,6);
-  return `<div class="h-student-card">
-    <div class="h-student-head" onclick="this.parentElement.classList.toggle('open')">
-      <div class="h-s-avatar">${initials}</div>
-      <div class="h-s-name">${s.student}${s.student_id?` <span style="color:var(--muted);font-size:.68rem">${s.student_id}</span>`:''}</div>
-      <div class="h-bands">${b1}${b2}</div>
+function hstu(s,sid){
+  const t1=s.task1_scores||{},t2=s.task2_scores||{};
+  const ini=s.student.split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+  const k=sid+'_'+s.student.replace(/\s/g,'_');
+  const b1=t1.overall!==undefined?`<span class="hchip t1">T1:${t1.overall}</span>`:'';
+  const b2=t2.overall!==undefined?`<span class="hchip t2">T2:${t2.overall}</span>`:'';
+  return `<div class="hsc">
+    <div class="hsc-hd" onclick="this.parentElement.classList.toggle('open')">
+      <div class="hsc-av">${ini}</div>
+      <div class="hsc-nm">${esc(s.student)}${s.student_id?` <span style="color:var(--sub);font-size:.64rem">${esc(s.student_id)}</span>`:''}</div>
+      <div class="hchips">${b1}${b2}</div>
     </div>
-    <div class="h-student-body">
-      ${buildScoreGrid(t1,t2,skey)}
-    </div>
+    <div class="hsc-bd">${buildScoreGrid(t1,t2,k)}</div>
   </div>`;
 }
 </script>

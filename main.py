@@ -10,21 +10,15 @@ from docx import Document
 from openpyxl import load_workbook
 from openpyxl.styles import PatternFill
 
-# ---- Resolve absolute paths relative to THIS script ----
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR     = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_DIR   = os.path.join(BASE_DIR, "uploads")
 OUTPUT_DIR   = os.path.join(BASE_DIR, "outputs")
 HISTORY_FILE = os.path.join(BASE_DIR, "grading_history.json")
-TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
-
-# Ensure templates directory exists in current directory
-if not os.path.isdir(TEMPLATES_DIR):
-    os.makedirs(TEMPLATES_DIR, exist_ok=True)
 
 for d in [UPLOAD_DIR, OUTPUT_DIR]:
     os.makedirs(d, exist_ok=True)
 
-app = Flask(__name__, template_folder=TEMPLATES_DIR)
+app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = UPLOAD_DIR
 app.config['OUTPUT_FOLDER'] = OUTPUT_DIR
 app.secret_key = 'ielts-grader-secret'
@@ -51,9 +45,8 @@ def load_history() -> list:
 def save_session_to_history(session: dict):
     history = load_history()
     history.insert(0, session)
-    history = history[:50]
     with open(HISTORY_FILE, "w", encoding="utf-8") as f:
-        json.dump(history, f, ensure_ascii=False, indent=2)
+        json.dump(history[:50], f, ensure_ascii=False, indent=2)
 
 # ========== LM Studio ==========
 
@@ -66,11 +59,42 @@ def send_to_lm_studio(prompt: str, image_b64: str = None, model: str = "local-mo
     payload = {
         "model": model,
         "messages": [
-            {"role": "system", "content": "You are a fair and experienced IELTS Writing examiner. Output only valid JSON."},
+            {"role": "system", "content": """You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English.
+
+You must evaluate writing using official IELTS public band descriptors.
+
+CRITICAL CALIBRATION INSTRUCTIONS:
+
+1. In real IELTS exams, most candidates score between Band 6 and Band 7.
+2. A well-structured, clear essay with minor grammar mistakes is Band 6–7.
+3. Do NOT default to Band 5.
+4. Band 5 is for clearly limited language with frequent noticeable errors.
+5. Band 4 or lower must ONLY be used if:
+   - The task is not addressed,
+   - The response is extremely short,
+   - Language is very difficult to understand,
+   - There is almost no structure.
+
+6. Minor grammar mistakes, repetition, or simple vocabulary DO NOT justify Band 5.
+7. If the essay:
+   - answers the question,
+   - has logical paragraphing,
+   - uses some complex sentences,
+   - shows attempt at varied vocabulary,
+   then it is at least Band 6.
+
+8. Do NOT invent problems that are not clearly present.
+9. Reward what works.
+10. Be realistic, not punitive.
+
+You MUST return ONLY valid JSON.
+No explanations.
+No markdown.
+No commentary."""},
             {"role": "user", "content": user_content if image_b64 else prompt}
         ],
-        "temperature": 0.2,
-        "max_tokens": 700,
+        "temperature": 0.35,
+        "max_tokens": 800,
         "stream": False
     }
     data = json.dumps(payload).encode("utf-8")
@@ -82,18 +106,18 @@ def send_to_lm_studio(prompt: str, image_b64: str = None, model: str = "local-mo
 def parse_json_response(text: str) -> dict:
     text = re.sub(r'```(?:json)?', '', text).strip().rstrip('`')
     try:
-        match = re.search(r'\{[\s\S]+\}', text)
-        if match:
-            return json.loads(match.group())
-        return json.loads(text)
+        m = re.search(r'\{[\s\S]+\}', text)
+        return json.loads(m.group() if m else text)
     except:
         return {}
 
-def to_band(v) -> int:
+def to_band(v) -> float:
     try:
-        return max(0, min(9, int(float(v))))
+        val = float(v)
+        # Round to nearest integer for individual criteria
+        return round(val)
     except:
-        return 0
+        return 0.0
 
 def calc_overall(scores: dict, keys: list) -> int:
     vals = [scores[k] for k in keys if k in scores]
@@ -101,151 +125,118 @@ def calc_overall(scores: dict, keys: list) -> int:
 
 # ========== Evaluation ==========
 
+BAND_SCALE = """
+IELTS BAND SCALE REFERENCE — use this to calibrate your scores:
+Band 9: Expert user. Fully operational command. No errors.
+Band 8: Very good user. Occasional inaccuracies. Handles complex detail well.
+Band 7: Good user. Generally handles complex language well. Some inaccuracies and misunderstandings.
+Band 6: Competent user. Generally effective command despite some inaccuracies. Uses complex language but not always correctly.
+Band 5: Modest user. Partial command. Handles basic communication. Frequent problems with complex situations.
+Band 4: Limited user. Only basic competence in familiar situations. Frequent problems in understanding and expression.
+Band 3: Extremely limited user. Conveys/understands only general meaning. Frequent breakdowns.
+Band 2–1: Essentially non-user or no attempt.
+
+CRITICAL CALIBRATION RULES:
+- A well-structured essay that addresses the task, uses varied vocabulary, and has minor errors = Band 6–7.
+- An essay with good argumentation, clear structure, varied grammar/vocabulary, few errors = Band 7–8.
+- Do NOT default to Band 5. Most test-takers write at Band 5–7. Reserve Band 3–4 for genuinely poor writing.
+- Score what is ACTUALLY on the page. Give credit for what works.
+"""
+
+
 def evaluate_task1(text: str, topic: str, has_image: bool, image_b64: str = None) -> dict:
-    image_line = (
-        "YES — a visual is attached. Evaluate Task Achievement based on how accurately and fully the student described the key features."
-        if has_image else "NO — no visual. Evaluate based on the written response alone."
-    )
-    prompt = f"""You are a certified IELTS Writing examiner with experience in official IELTS assessment.
-
-Evaluate the following IELTS Writing Task 1 essay according to official IELTS band descriptors.
-
-Be objective and evidence-based.
-Do NOT be overly harsh.
-Do NOT artificially lower scores.
-Score according to real IELTS standards used in official exams.
-
-TASK 1 PROMPT:
+    prompt = f"""
+Evaluate the following IELTS Writing Task 1 (Academic) response. Imagine the candidate was given this topic and image (if provided) and wrote the response below. You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English. Use the official IELTS public band descriptors to evaluate the response.
+DO NOT OVERESTIMATE STUDENT's RESPONSES NOT ALL OF THEM DESERVES 8 or even 7 
+TASK:
 {topic}
 
-Visual included:
-{image_line}
-
-STUDENT ESSAY:
-\"\"\" 
+CANDIDATE RESPONSE:
 {text}
-\"\"\"
 
-Evaluate using these 4 criteria:
+Score the response using these 4 criteria (0–9, allow .5):
 
-1. Task Achievement
-2. Coherence & Cohesion
-3. Lexical Resource
-4. Grammatical Range & Accuracy
+- task_achievement
+- coherence
+- lexical
+- grammar
 
-Important calibration guidelines:
-
-- Band 6: Covers main features, some inaccuracies, clear structure.
-- Band 7: Clearly highlights key features, good overview, logically organised, minor errors.
-- Band 8: Fully addresses task, well-selected data, strong language control.
-
-Scoring rules:
-
-- Each criterion must be scored from 0 to 9
-- Use increments of 0.5
-- Base the score on overall performance, not isolated mistakes
-- Minor grammar mistakes should NOT automatically reduce band below 7
-- Do not punish natural writing style
-- Do not expect perfection for Band 7
-
-Overall band rules:
-
-- overall = average of 4 criteria
-- Round to nearest 0.5 (standard IELTS rounding)
-
-Return ONLY valid JSON in this exact format:
+Return ONLY JSON:
 
 {{
-  "task_achievement": 0.0,
-  "coherence": 0.0,
-  "lexical": 0.0,
-  "grammar": 0.0,
-  "overall": 0.0
+  "task_achievement": <score>,
+  "coherence": <score>,
+  "lexical": <score>,
+  "grammar": <score>
 }}
-
-Do not include explanations.
-Do not include markdown.
-Output valid JSON only."""
+"""
 
     resp = send_to_lm_studio(prompt, image_b64=image_b64 if has_image else None)
     data = parse_json_response(resp)
     keys = ["task_achievement", "coherence", "lexical", "grammar"]
     scores = {k: to_band(data[k]) for k in keys if k in data}
-    if "overall" in data:
-        scores["overall"] = to_band(data["overall"])
-    elif len(scores) == 4:
-        scores["overall"] = calc_overall(scores, keys)
-    scores["feedback"] = data.get("feedback", "")
+    
+    # Calculate overall band score from the 4 criteria
+    valid_scores = [scores[k] for k in keys if k in scores and scores[k] > 0]
+    if len(valid_scores) == 4:
+        # Calculate average and round to nearest 0.5 for overall band
+        avg = sum(valid_scores) / 4
+        scores["overall"] = round(avg * 2) / 2
+    elif len(valid_scores) > 0:
+        # Calculate average and round to nearest 0.5 for overall band
+        avg = sum(valid_scores) / len(valid_scores)
+        scores["overall"] = round(avg * 2) / 2
+    else:
+        scores["overall"] = 0.0
+    
     return scores
 
+
 def evaluate_task2(text: str, topic: str) -> dict:
-    prompt = f"""You are a certified IELTS Writing examiner with experience in official IELTS assessment.
-
-Evaluate the following IELTS Writing Task 2 essay according to official IELTS band descriptors.
-
-Be objective and evidence-based.
-Do NOT be overly harsh.
-Do NOT artificially lower scores.
-Score according to real IELTS standards used in official exams.
-
-TASK 2 PROMPT:
+    prompt = f"""
+Evaluate the following IELTS Writing Task 2 response. Imagine the essay is handwritten and scanned, so minor grammar mistakes or repetitions are common and do not necessarily indicate a low band. Use the official IELTS public band descriptors to evaluate the response.
+DO NOT OVERESTIMATE STUDENT's RESPONSES NOT ALL OF THEM DESERVES 8 or even 7 
+TASK:
 {topic}
 
-STUDENT ESSAY:
-\"\"\" 
+CANDIDATE RESPONSE:
 {text}
-\"\"\"
 
-Evaluate using these 4 criteria:
+Score the response using these 4 criteria (0–9, allow .5):
 
-1. Task Response
-2. Coherence & Cohesion
-3. Lexical Resource
-4. Grammatical Range & Accuracy
+- task_response
+- coherence
+- lexical
+- grammar
 
-Important calibration guidelines:
-
-- Band 6: Clear position, relevant ideas, some development, noticeable language errors but meaning clear.
-- Band 7: Clear position throughout, well-developed arguments, good vocabulary range, grammar errors minor and do not reduce clarity.
-- Band 8: Fully developed response, wide vocabulary range, rare grammar errors.
-
-Scoring rules:
-
-- Each criterion must be scored from 0 to 9
-- Use increments of 0.5
-- Base the score on overall performance, not isolated mistakes
-- Minor grammar mistakes should NOT automatically reduce band below 7
-- Do not punish natural writing style
-- Do not expect perfection for Band 7
-
-Overall band rules:
-
-- overall = average of 4 criteria
-- Round to nearest 0.5 (standard IELTS rounding)
-
-Return ONLY valid JSON in this exact format:
+Return ONLY JSON:
 
 {{
-  "task_response": 0.0,
-  "coherence": 0.0,
-  "lexical": 0.0,
-  "grammar": 0.0,
-  "overall": 0.0
+  "task_response": <score>,
+  "coherence": <score>,
+  "lexical": <score>,
+  "grammar": <score>
 }}
-
-Do not include explanations.
-Do not include markdown.
-Output valid JSON only."""
+"""
 
     resp = send_to_lm_studio(prompt)
     data = parse_json_response(resp)
     keys = ["task_response", "coherence", "lexical", "grammar"]
     scores = {k: to_band(data[k]) for k in keys if k in data}
-    if "overall" in data:
-        scores["overall"] = to_band(data["overall"])
-    elif len(scores) == 4:
-        scores["overall"] = calc_overall(scores, keys)
-    scores["feedback"] = data.get("feedback", "")
+    
+    # Calculate overall band score from the 4 criteria
+    valid_scores = [scores[k] for k in keys if k in scores and scores[k] > 0]
+    if len(valid_scores) == 4:
+        # Calculate average and round to nearest 0.5 for overall band
+        avg = sum(valid_scores) / 4
+        scores["overall"] = round(avg * 2) / 2
+    elif len(valid_scores) > 0:
+        # Calculate average and round to nearest 0.5 for overall band
+        avg = sum(valid_scores) / len(valid_scores)
+        scores["overall"] = round(avg * 2) / 2
+    else:
+        scores["overall"] = 0.0
+    
     return scores
 
 # ========== DOCX parsing ==========
@@ -289,21 +280,21 @@ def write_xlsx_results(template_path: str, results: list, output_path: str):
                 header_row = cell.row
         if col_map:
             break
-    by_id = {r["student_id"]: r for r in results}
-    by_name = {r["student"]: r for r in results}
+    by_id   = {r["student_id"]: r for r in results}
+    by_name = {r["student"]:    r for r in results}
     fill = PatternFill("solid", fgColor="E2EFDA")
     for row in ws.iter_rows(min_row=(header_row or 1) + 1):
         sid = name = None
         for cell in row:
             for h, c in col_map.items():
                 if c == cell.column:
-                    if h == "Student ID": sid = cell
+                    if h == "Student ID":   sid  = cell
                     if h == "Student Name": name = cell
         if not sid:
             continue
-        sid_val = str(sid.value).strip() if sid.value else ""
-        name_val = str(name.value).strip() if name and name.value else ""
-        res = by_id.get(sid_val) or by_name.get(name_val)
+        sid_v  = str(sid.value).strip()  if sid.value  else ""
+        name_v = str(name.value).strip() if name and name.value else ""
+        res = by_id.get(sid_v) or by_name.get(name_v)
         if not res:
             continue
         t1 = res.get("task1_scores", {})
@@ -325,8 +316,9 @@ def write_xlsx_results(template_path: str, results: list, output_path: str):
         for cell in row:
             for h, c in col_map.items():
                 if c == cell.column and h in fm and fm[h] is not None:
-                    cell.value = fm[h]; cell.fill = fill
+                    cell.value = fm[h]; cell.fill = fill    
     wb.save(output_path)
+
 
 def write_docx_results(results: list, output_path: str):
     doc = Document()
@@ -341,9 +333,11 @@ def write_docx_results(results: list, output_path: str):
             if sc and not sc.get("error"):
                 doc.add_heading(f"{title} Scores", level=2)
                 tbl = doc.add_table(rows=1, cols=2); tbl.style = 'Table Grid'
-                tbl.rows[0].cells[0].text = "Criterion"; tbl.rows[0].cells[1].text = "Score"
+                tbl.rows[0].cells[0].text = "Criterion"
+                tbl.rows[0].cells[1].text = "Score"
                 for nm, k in criteria:
-                    row = tbl.add_row().cells; row[0].text = nm; row[1].text = str(sc.get(k, "—"))
+                    row = tbl.add_row().cells
+                    row[0].text = nm; row[1].text = str(sc.get(k, "—"))
                 if sc.get("feedback"):
                     doc.add_heading("Examiner Feedback", level=3)
                     doc.add_paragraph(sc["feedback"])
@@ -354,7 +348,8 @@ def write_docx_results(results: list, output_path: str):
 
 def run_grading(essays, task1_topic, task2_topic, has_image, image_b64, xlsx_path, session_name):
     global progress_state
-    progress_state.update({"running": True, "total": len(essays), "done": 0, "results": [], "error": None, "current": "Starting...", "current_phase": "starting"})
+    progress_state.update({"running": True, "total": len(essays), "done": 0,
+                            "results": [], "error": None, "current": "Starting...", "current_phase": "starting"})
     results = []
     try:
         for i, essay in enumerate(essays):
@@ -384,7 +379,6 @@ def run_grading(essays, task1_topic, task2_topic, has_image, image_b64, xlsx_pat
             except Exception as e:
                 progress_state["xlsx_error"] = str(e)
         write_docx_results(results, os.path.join(OUTPUT_DIR, "results.docx"))
-
         save_session_to_history({
             "id": datetime.datetime.now().strftime("%Y%m%d_%H%M%S"),
             "name": session_name,
@@ -394,7 +388,6 @@ def run_grading(essays, task1_topic, task2_topic, has_image, image_b64, xlsx_pat
             "student_count": len(results),
             "results": results
         })
-
         progress_state.update({"current": "Done!", "current_phase": "done", "running": False})
     except Exception as e:
         progress_state.update({"error": str(e), "running": False})
@@ -407,12 +400,12 @@ def index():
 
 @app.route("/upload", methods=["POST"])
 def upload():
-    essays_file = request.files.get("essays_file")
-    xlsx_file   = request.files.get("xlsx_file")
-    task1_image = request.files.get("task1_image")
-    task1_topic = request.form.get("task1_topic", "").strip()
-    task2_topic = request.form.get("task2_topic", "").strip()
-    has_image   = request.form.get("has_image") == "yes"
+    essays_file  = request.files.get("essays_file")
+    xlsx_file    = request.files.get("xlsx_file")
+    task1_image  = request.files.get("task1_image")
+    task1_topic  = request.form.get("task1_topic", "").strip()
+    task2_topic  = request.form.get("task2_topic", "").strip()
+    has_image    = request.form.get("has_image") == "yes"
     session_name = request.form.get("session_name", "").strip() or datetime.datetime.now().strftime("Session %d %b %Y")
 
     if not essays_file or not task1_topic or not task2_topic:
@@ -442,9 +435,14 @@ def upload():
         return jsonify({"error": "No essays found in the document"}), 400
 
     global progress_state
-    progress_state = {"running": True, "total": len(essays), "done": 0, "current": "Starting...", "current_phase": "starting", "results": [], "error": None}
+    progress_state = {"running": True, "total": len(essays), "done": 0,
+                      "current": "Starting...", "current_phase": "starting", "results": [], "error": None}
 
-    threading.Thread(target=run_grading, args=(essays, task1_topic, task2_topic, has_image, image_b64, xlsx_path, session_name), daemon=True).start()
+    threading.Thread(
+        target=run_grading,
+        args=(essays, task1_topic, task2_topic, has_image, image_b64, xlsx_path, session_name),
+        daemon=True
+    ).start()
     return jsonify({"ok": True, "total": len(essays)})
 
 @app.route("/progress")
@@ -457,7 +455,7 @@ def download(filename):
     path = os.path.join(OUTPUT_DIR, filename)
     if os.path.exists(path):
         return send_file(path, as_attachment=True)
-    return jsonify({"error": f"File not ready yet: {filename}. Try again in a moment."}), 404
+    return jsonify({"error": f"File not ready: {filename}"}), 404
 
 @app.route("/history")
 def get_history():
@@ -466,7 +464,7 @@ def get_history():
 @app.route("/lm_test")
 def lm_test():
     try:
-        resp = send_to_lm_studio("Reply with just the word: OK")
+        resp = send_to_lm_studio("Reply with the single word: OK")
         return jsonify({"result": resp})
     except Exception as e:
         return jsonify({"result": f"ERROR: {e}"})
