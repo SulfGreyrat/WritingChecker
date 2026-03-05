@@ -85,7 +85,7 @@ def save_session_to_history(session: dict):
 
 # ========== LM Studio ==========
 
-def send_to_lm_studio(prompt: str, image_b64: str = None, model: str = None) -> str:
+def send_to_lm_studio(prompt: str, image_b64: str = None, model: str = None, system_prompt: str = None) -> str:
     # Use settings or defaults
     nn_settings = settings.get("neural_network", {})
     url = f"{nn_settings.get('lm_studio_url', 'http://localhost:1234')}/v1/chat/completions"
@@ -96,10 +96,8 @@ def send_to_lm_studio(prompt: str, image_b64: str = None, model: str = None) -> 
         user_content.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}})
     user_content.append({"type": "text", "text": prompt})
     
-    payload = {
-        "model": model or nn_settings.get("model", "local-model"),
-        "messages": [
-            {"role": "system", "content": nn_settings.get("system_prompt", """You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English.
+    # Use provided system_prompt or default from settings or fallback
+    default_system = """You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English.
 
 You must evaluate writing using official IELTS public band descriptors.
 
@@ -130,7 +128,12 @@ CRITICAL CALIBRATION INSTRUCTIONS:
 You MUST return ONLY valid JSON.
 No explanations.
 No markdown.
-No commentary.""")},
+No commentary."""
+    
+    payload = {
+        "model": model or nn_settings.get("model", "local-model"),
+        "messages": [
+            {"role": "system", "content": system_prompt or nn_settings.get("system_prompt", default_system)},
             {"role": "user", "content": user_content if image_b64 else prompt}
         ],
         "temperature": nn_settings.get("temperature", 0.35),
@@ -184,34 +187,18 @@ CRITICAL CALIBRATION RULES:
 """
 
 
-def evaluate_task1(text: str, topic: str, has_image: bool, image_b64: str = None) -> dict:
-    prompt = f"""
-Evaluate the following IELTS Writing Task 1 (Academic) response. Imagine the candidate was given this topic and image (if provided) and wrote the response below. You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English. Use the official IELTS public band descriptors to evaluate the response.
-DO NOT OVERESTIMATE STUDENT's RESPONSES NOT ALL OF THEM DESERVES 8 or even 7 
-TASK:
-{topic}
-
-CANDIDATE RESPONSE:
-{text}
-
-Score the response using these 4 criteria (0–9, allow .5):
-
-- task_achievement
-- coherence
-- lexical
-- grammar
-
-Return ONLY JSON:
-
-{{
-  "task_achievement": <score>,
-  "coherence": <score>,
-  "lexical": <score>,
-  "grammar": <score>
-}}
-"""
-
-    resp = send_to_lm_studio(prompt, image_b64=image_b64 if has_image else None)
+def evaluate_task1(text: str, topic: str, has_image: bool, image_b64: str = None, include_feedback: bool = False) -> dict:
+    # Get prompts from settings
+    prompts = settings.get("prompts", {})
+    system_prompt = prompts.get("task1_system", "You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English.\n\nYou must evaluate writing using official IELTS public band descriptors.\n\nCRITICAL CALIBRATION INSTRUCTIONS:\n\n1. In real IELTS exams, most candidates score between Band 6 and Band 7.\n2. A well-structured, clear essay with minor grammar mistakes is Band 6–7.\n3. Do NOT default to Band 5.\n4. Band 5 is for clearly limited language with frequent noticeable errors.\n5. Band 4 or lower must ONLY be used if:\n   - The task is not addressed,\n   - The response is extremely short,\n   - Language is very difficult to understand,\n   - There is almost no structure.\n\n6. Minor grammar mistakes, repetition, or simple vocabulary DO NOT justify Band 5.\n7. If the essay:\n   - answers the question,\n   - has logical paragraphing,\n   - uses some complex sentences,\n   - shows attempt at varied vocabulary,\n   then it is at least Band 6.\n\n8. Do NOT invent problems that are not clearly present.\n9. Reward what works.\n10. Be realistic, not punitive.")
+    
+    template = prompts.get("task1_template", "Evaluate the following IELTS Writing Task 1 (Academic) response. Imagine the candidate was given this topic and image (if provided) and wrote the response below. You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English. Use the official IELTS public band descriptors to evaluate the response.\nDO NOT OVERESTIMATE STUDENT's RESPONSES NOT ALL OF THEM DESERVES 8 or even 7 \n\nTASK:\n{topic}\n\nCANDIDATE RESPONSE:\n{text}\n\nScore the response using these 4 criteria (0–9, allow .5):\n\n- task_achievement\n- coherence\n- lexical\n- grammar\n\nReturn ONLY JSON:\n\n{{\n  \"task_achievement\": <score>,\n  \"coherence\": <score>,\n  \"lexical\": <score>,\n  \"grammar\": <score>\n}}")
+    
+    # Format the template with actual content
+    prompt = template.format(topic=topic, text=text)
+    
+    # Send to LM Studio for scoring
+    resp = send_to_lm_studio(prompt, image_b64=image_b64 if has_image else None, system_prompt=system_prompt)
     data = parse_json_response(resp)
     keys = ["task_achievement", "coherence", "lexical", "grammar"]
     scores = {k: to_band(data[k]) for k in keys if k in data}
@@ -229,37 +216,31 @@ Return ONLY JSON:
     else:
         scores["overall"] = 0.0
     
+    # Generate feedback if requested
+    if include_feedback:
+        feedback_template = prompts.get("feedback_template", "Provide detailed feedback for the following IELTS Writing response. Focus on specific strengths and areas for improvement based on the IELTS band descriptors. Be constructive and actionable.\n\nTASK:\n{topic}\n\nCANDIDATE RESPONSE:\n{text}\n\nFEEDBACK:")
+        feedback_prompt = feedback_template.format(topic=topic, text=text)
+        try:
+            feedback_resp = send_to_lm_studio(feedback_prompt, system_prompt=system_prompt)
+            scores["feedback"] = feedback_resp.strip()
+        except Exception as e:
+            scores["feedback"] = f"Feedback generation failed: {str(e)}"
+    
     return scores
 
 
-def evaluate_task2(text: str, topic: str) -> dict:
-    prompt = f"""
-Evaluate the following IELTS Writing Task 2 response. Imagine the essay is handwritten and scanned, so minor grammar mistakes or repetitions are common and do not necessarily indicate a low band. Use the official IELTS public band descriptors to evaluate the response.
-DO NOT OVERESTIMATE STUDENT's RESPONSES NOT ALL OF THEM DESERVES 8 or even 7 
-TASK:
-{topic}
-
-CANDIDATE RESPONSE:
-{text}
-
-Score the response using these 4 criteria (0–9, allow .5):
-
-- task_response
-- coherence
-- lexical
-- grammar
-
-Return ONLY JSON:
-
-{{
-  "task_response": <score>,
-  "coherence": <score>,
-  "lexical": <score>,
-  "grammar": <score>
-}}
-"""
-
-    resp = send_to_lm_studio(prompt)
+def evaluate_task2(text: str, topic: str, include_feedback: bool = False) -> dict:
+    # Get prompts from settings
+    prompts = settings.get("prompts", {})
+    system_prompt = prompts.get("task2_system", "You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English.\n\nYou must evaluate writing using official IELTS public band descriptors.\n\nCRITICAL CALIBRATION INSTRUCTIONS:\n\n1. In real IELTS exams, most candidates score between Band 6 and Band 7.\n2. A well-structured, clear essay with minor grammar mistakes is Band 6–7.\n3. Do NOT default to Band 5.\n4. Band 5 is for clearly limited language with frequent noticeable errors.\n5. Band 4 or lower must ONLY be used if:\n   - The task is not addressed,\n   - The response is extremely short,\n   - Language is very difficult to understand,\n   - There is almost no structure.\n\n6. Minor grammar mistakes, repetition, or simple vocabulary DO NOT justify Band 5.\n7. If the essay:\n   - answers the question,\n   - has logical paragraphing,\n   - uses some complex sentences,\n   - shows attempt at varied vocabulary,\n   then it is at least Band 6.\n\n8. Do NOT invent problems that are not clearly present.\n9. Reward what works.\n10. Be realistic, not punitive.")
+    
+    template = prompts.get("task2_template", "Evaluate the following IELTS Writing Task 2 response. Imagine the essay is handwritten and scanned, so minor grammar mistakes or repetitions are common and do not necessarily indicate a low band. Use the official IELTS public band descriptors to evaluate the response.\nDO NOT OVERESTIMATE STUDENT's RESPONSES NOT ALL OF THEM DESERVES 8 or even 7 \n\nTASK:\n{topic}\n\nCANDIDATE RESPONSE:\n{text}\n\nScore the response using these 4 criteria (0–9, allow .5):\n\n- task_response\n- coherence\n- lexical\n- grammar\n\nReturn ONLY JSON:\n\n{{\n  \"task_response\": <score>,\n  \"coherence\": <score>,\n  \"lexical\": <score>,\n  \"grammar\": <score>\n}}")
+    
+    # Format the template with actual content
+    prompt = template.format(topic=topic, text=text)
+    
+    # Send to LM Studio for scoring
+    resp = send_to_lm_studio(prompt, system_prompt=system_prompt)
     data = parse_json_response(resp)
     keys = ["task_response", "coherence", "lexical", "grammar"]
     scores = {k: to_band(data[k]) for k in keys if k in data}
@@ -276,6 +257,16 @@ Return ONLY JSON:
         scores["overall"] = round(avg * 2) / 2
     else:
         scores["overall"] = 0.0
+    
+    # Generate feedback if requested
+    if include_feedback:
+        feedback_template = prompts.get("feedback_template", "Provide detailed feedback for the following IELTS Writing response. Focus on specific strengths and areas for improvement based on the IELTS band descriptors. Be constructive and actionable.\n\nTASK:\n{topic}\n\nCANDIDATE RESPONSE:\n{text}\n\nFEEDBACK:")
+        feedback_prompt = feedback_template.format(topic=topic, text=text)
+        try:
+            feedback_resp = send_to_lm_studio(feedback_prompt, system_prompt=system_prompt)
+            scores["feedback"] = feedback_resp.strip()
+        except Exception as e:
+            scores["feedback"] = f"Feedback generation failed: {str(e)}"
     
     return scores
 
@@ -386,7 +377,7 @@ def write_docx_results(results: list, output_path: str):
 
 # ========== Background task ==========
 
-def run_grading(essays, task1_topic, task2_topic, has_image, image_b64, xlsx_path, session_name):
+def run_grading(essays, task1_topic, task2_topic, has_image, image_b64, xlsx_path, session_name, include_feedback=False):
     global progress_state
     progress_state.update({"running": True, "total": len(essays), "done": 0,
                             "results": [], "error": None, "current": "Starting...", "current_phase": "starting"})
@@ -398,13 +389,13 @@ def run_grading(essays, task1_topic, task2_topic, has_image, image_b64, xlsx_pat
             result = dict(essay)
             if essay.get("task1"):
                 try:
-                    result["task1_scores"] = evaluate_task1(essay["task1"], task1_topic, has_image, image_b64)
+                    result["task1_scores"] = evaluate_task1(essay["task1"], task1_topic, has_image, image_b64, include_feedback)
                 except Exception as e:
                     result["task1_scores"] = {"error": str(e)}
             progress_state["current_phase"] = "task2"
             if essay.get("task2"):
                 try:
-                    result["task2_scores"] = evaluate_task2(essay["task2"], task2_topic)
+                    result["task2_scores"] = evaluate_task2(essay["task2"], task2_topic, include_feedback)
                 except Exception as e:
                     result["task2_scores"] = {"error": str(e)}
             result["status"] = "done"
@@ -446,6 +437,7 @@ def upload():
     task1_topic  = request.form.get("task1_topic", "").strip()
     task2_topic  = request.form.get("task2_topic", "").strip()
     has_image    = request.form.get("has_image") == "yes"
+    include_feedback = request.form.get("include_feedback") == "on"
     session_name = request.form.get("session_name", "").strip() or datetime.datetime.now().strftime("Session %d %b %Y")
 
     if not essays_file or not task1_topic or not task2_topic:
@@ -480,7 +472,7 @@ def upload():
 
     threading.Thread(
         target=run_grading,
-        args=(essays, task1_topic, task2_topic, has_image, image_b64, xlsx_path, session_name),
+        args=(essays, task1_topic, task2_topic, has_image, image_b64, xlsx_path, session_name, include_feedback),
         daemon=True
     ).start()
     return jsonify({"ok": True, "total": len(essays)})
