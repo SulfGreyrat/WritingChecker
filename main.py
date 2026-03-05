@@ -14,6 +14,7 @@ BASE_DIR     = os.path.dirname(os.path.abspath(__file__))
 UPLOAD_DIR   = os.path.join(BASE_DIR, "uploads")
 OUTPUT_DIR   = os.path.join(BASE_DIR, "outputs")
 HISTORY_FILE = os.path.join(BASE_DIR, "grading_history.json")
+SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
 
 for d in [UPLOAD_DIR, OUTPUT_DIR]:
     os.makedirs(d, exist_ok=True)
@@ -22,6 +23,40 @@ app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = UPLOAD_DIR
 app.config['OUTPUT_FOLDER'] = OUTPUT_DIR
 app.secret_key = 'ielts-grader-secret'
+
+# Load settings
+def load_settings():
+    if os.path.exists(SETTINGS_FILE):
+        try:
+            with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except:
+            return get_default_settings()
+    return get_default_settings()
+
+def get_default_settings():
+    return {
+        "neural_network": {
+            "model": "local-model",
+            "temperature": 0.35,
+            "max_tokens": 800,
+            "timeout": 180,
+            "lm_studio_url": "http://localhost:1234"
+        },
+        "prompts": {
+            "task1_system": "You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English.\n\nYou must evaluate writing using official IELTS public band descriptors.\n\nCRITICAL CALIBRATION INSTRUCTIONS:\n\n1. In real IELTS exams, most candidates score between Band 6 and Band 7.\n2. A well-structured, clear essay with minor grammar mistakes is Band 6–7.\n3. Do NOT default to Band 5.\n4. Band 5 is for clearly limited language with frequent noticeable errors.\n5. Band 4 or lower must ONLY be used if:\n   - The task is not addressed,\n   - The response is extremely short,\n   - Language is very difficult to understand,\n   - There is almost no structure.\n\n6. Minor grammar mistakes, repetition, or simple vocabulary DO NOT justify Band 5.\n7. If the essay:\n   - answers the question,\n   - has logical paragraphing,\n   - uses some complex sentences,\n   - shows attempt at varied vocabulary,\n   then it is at least Band 6.\n\n8. Do NOT invent problems that are not clearly present.\n9. Reward what works.\n10. Be realistic, not punitive.\n\nYou MUST return ONLY valid JSON.\nNo explanations.\nNo markdown.\nNo commentary.",
+            "task2_system": "You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English.\n\nYou must evaluate writing using official IELTS public band descriptors.\n\nCRITICAL CALIBRATION INSTRUCTIONS:\n\n1. In real IELTS exams, most candidates score between Band 6 and Band 7.\n2. A well-structured, clear essay with minor grammar mistakes is Band 6–7.\n3. Do NOT default to Band 5.\n4. Band 5 is for clearly limited language with frequent noticeable errors.\n5. Band 4 or lower must ONLY be used if:\n   - The task is not addressed,\n   - The response is extremely short,\n   - Language is very difficult to understand,\n   - There is almost no structure.\n\n6. Minor grammar mistakes, repetition, or simple vocabulary DO NOT justify Band 5.\n7. If the essay:\n   - answers the question,\n   - has logical paragraphing,\n   - uses some complex sentences,\n   - shows attempt at varied vocabulary,\n   then it is at least Band 6.\n\n8. Do NOT invent problems that are not clearly present.\n9. Reward what works.\n10. Be realistic, not punitive.\n\nYou MUST return ONLY valid JSON.\nNo explanations.\nNo markdown.\nNo commentary.",
+            "task1_template": "Evaluate the following IELTS Writing Task 1 (Academic) response. Imagine the candidate was given this topic and image (if provided) and wrote the response below. You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English. Use the official IELTS public band descriptors to evaluate the response.\nDO NOT OVERESTIMATE STUDENT's RESPONSES NOT ALL OF THEM DESERVES 8 or even 7 \n\nTASK:\n{topic}\n\nCANDIDATE RESPONSE:\n{text}\n\nScore the response using these 4 criteria (0–9, allow .5):\n\n- task_achievement\n- coherence\n- lexical\n- grammar\n\nReturn ONLY JSON:\n\n{{\n  \"task_achievement\": <score>,\n  \"coherence\": <score>,\n  \"lexical\": <score>,\n  \"grammar\": <score>\n}}",
+            "task2_template": "Evaluate the following IELTS Writing Task 2 response. Imagine the essay is handwritten and scanned, so minor grammar mistakes or repetitions are common and do not necessarily indicate a low band. Use the official IELTS public band descriptors to evaluate the response.\nDO NOT OVERESTIMATE STUDENT's RESPONSES NOT ALL OF THEM DESERVES 8 or even 7 \n\nTASK:\n{topic}\n\nCANDIDATE RESPONSE:\n{text}\n\nScore the response using these 4 criteria (0–9, allow .5):\n\n- task_response\n- coherence\n- lexical\n- grammar\n\nReturn ONLY JSON:\n\n{{\n  \"task_response\": <score>,\n  \"coherence\": <score>,\n  \"lexical\": <score>,\n  \"grammar\": <score>\n}}"
+        },
+        "ui": {
+            "theme": "light",
+            "font_size": "medium",
+            "animations": True
+        }
+    }
+
+settings = load_settings()
 
 progress_state = {
     "running": False, "total": 0, "done": 0,
@@ -50,16 +85,21 @@ def save_session_to_history(session: dict):
 
 # ========== LM Studio ==========
 
-def send_to_lm_studio(prompt: str, image_b64: str = None, model: str = "local-model") -> str:
-    url = f"{LM_STUDIO_URL}/v1/chat/completions"
+def send_to_lm_studio(prompt: str, image_b64: str = None, model: str = None) -> str:
+    # Use settings or defaults
+    nn_settings = settings.get("neural_network", {})
+    url = f"{nn_settings.get('lm_studio_url', 'http://localhost:1234')}/v1/chat/completions"
+    timeout = nn_settings.get("timeout", 180)
+    
     user_content = []
     if image_b64:
         user_content.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_b64}"}})
     user_content.append({"type": "text", "text": prompt})
+    
     payload = {
-        "model": model,
+        "model": model or nn_settings.get("model", "local-model"),
         "messages": [
-            {"role": "system", "content": """You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English.
+            {"role": "system", "content": nn_settings.get("system_prompt", """You are a certified senior IELTS Writing examiner trained by Cambridge Assessment English.
 
 You must evaluate writing using official IELTS public band descriptors.
 
@@ -90,16 +130,16 @@ CRITICAL CALIBRATION INSTRUCTIONS:
 You MUST return ONLY valid JSON.
 No explanations.
 No markdown.
-No commentary."""},
+No commentary.""")},
             {"role": "user", "content": user_content if image_b64 else prompt}
         ],
-        "temperature": 0.35,
-        "max_tokens": 800,
+        "temperature": nn_settings.get("temperature", 0.35),
+        "max_tokens": nn_settings.get("max_tokens", 800),
         "stream": False
     }
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=LM_TIMEOUT) as resp:
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         result = json.loads(resp.read().decode("utf-8"))
         return result["choices"][0]["message"]["content"].strip()
 
@@ -468,6 +508,22 @@ def lm_test():
         return jsonify({"result": resp})
     except Exception as e:
         return jsonify({"result": f"ERROR: {e}"})
+
+@app.route("/settings")
+def get_settings():
+    return jsonify(settings)
+
+@app.route("/settings", methods=["POST"])
+def update_settings():
+    global settings
+    new_settings = request.get_json()
+    if new_settings:
+        settings = new_settings
+        # Save to file
+        with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
+            json.dump(settings, f, ensure_ascii=False, indent=2)
+        return jsonify({"success": True})
+    return jsonify({"error": "Invalid settings"}), 400
 
 if __name__ == "__main__":
     os.makedirs(UPLOAD_DIR, exist_ok=True)
