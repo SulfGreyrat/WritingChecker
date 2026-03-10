@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - IELTS Writing Grader</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>IELTS Grader</h1>
+                <button class="sidebar-toggle" id="sidebar-toggle">✕</button>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#dashboard" class="nav-link" data-page="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+                <a href="#history" class="nav-link" data-page="history">
+                    <span class="nav-icon">🕘</span>
+                    <span class="nav-text">History</span>
+                </a>
+                <a href="#statistics" class="nav-link" data-page="statistics">
+                    <span class="nav-icon">📈</span>
+                    <span class="nav-text">Statistics</span>
+                </a>
+                <a href="#settings" class="nav-link active" data-page="settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">Settings</span>
+                </a>
+                <a href="#about" class="nav-link" data-page="about">
+                    <span class="nav-icon">ℹ️</span>
+                    <span class="nav-text">About Project</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <button class="sidebar-toggle" id="sidebar-toggle-top">☰</button>
+                <h2 id="page-title">Settings</h2>
+                <div class="top-bar-actions">
+                    <button class="theme-toggle" id="theme-toggle" title="Toggle theme">🌓</button>
+                </div>
+            </header>
+
+            <!-- Settings Page Content -->
+            <section id="settings" class="page active">
+                <div class="page-header">
+                    <h1>Settings</h1>
+                    <p>Configure application preferences and AI settings</p>
+                </div>
+
+                <div class="settings-grid">
+                    <!-- Model Configuration -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Model Configuration</h3>
+                            <span class="card-subtitle">Configure your LLM model settings</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label for="model-name">LLM Model Name</label>
+                                <input type="text" id="model-name" placeholder="e.g., local-model, mistral, llama">
+                                <div class="form-hint">The model name used for grading essays. Must match your LM Studio model.</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="lm-studio-url">LM Studio URL</label>
+                                <input type="text" id="lm-studio-url" placeholder="http://localhost:1234">
+                                <div class="form-hint">The URL where your LM Studio server is running.</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="timeout">Timeout (seconds)</label>
+                                <input type="number" id="timeout" placeholder="180" min="30" max="600">
+                                <div class="form-hint">Maximum time to wait for AI response before timing out.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Master Prompt -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Master Prompt</h3>
+                            <span class="card-subtitle">Customize the AI evaluation prompt</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label for="master-prompt">System Prompt</label>
+                                <textarea id="master-prompt" placeholder="The system prompt used for grading..."></textarea>
+                                <div class="form-hint">This prompt guides the AI's evaluation process. Use placeholders like {task_type} for dynamic content.</div>
+                            </div>
+                            
+                            <div class="prompt-preview">
+                                <h4>Current Prompt Preview</h4>
+                                <div class="prompt-content" id="prompt-preview-content">
+                                    No prompt saved yet.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Theme Settings -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Theme Settings</h3>
+                            <span class="card-subtitle">Customize the application appearance</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label>Color Theme</label>
+                                <div class="theme-options">
+                                    <label class="theme-option">
+                                        <input type="radio" name="theme" value="light" checked>
+                                        <span class="theme-dot light"></span>
+                                        <span class="theme-name">Light</span>
+                                    </label>
+                                    <label class="theme-option">
+                                        <input type="radio" name="theme" value="dark">
+                                        <span class="theme-dot dark"></span>
+                                        <span class="theme-name">Dark</span>
+                                    </label>
+                                </div>
+                                <div class="form-hint">Choose between light and dark themes for the application interface.</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="accent-color">Accent Color</label>
+                                <input type="color" id="accent-color" value="#4a87f5">
+                                <div class="form-hint">Customize the primary accent color used throughout the application.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Management -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Data Management</h3>
+                            <span class="card-subtitle">Manage your application data</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label>Local Storage</label>
+                                <div class="storage-info">
+                                    <div class="storage-item">
+                                        <span class="storage-label">Settings:</span>
+                                        <span class="storage-value" id="settings-size">0 KB</span>
+                                    </div>
+                                    <div class="storage-item">
+                                        <span class="storage-label">Manual Feedback:</span>
+                                        <span class="storage-value" id="feedback-size">0 KB</span>
+                                    </div>
+                                    <div class="storage-item">
+                                        <span class="storage-label">Total:</span>
+                                        <span class="storage-value" id="total-size">0 KB</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button class="btn btn-secondary" id="clear-feedback-btn">Clear Manual Feedback</button>
+                                <button class="btn btn-danger" id="reset-settings-btn">Reset All Settings</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Settings -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Advanced Settings</h3>
+                            <span class="card-subtitle">Fine-tune the grading behavior</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="auto-save">
+                                    Auto-save settings
+                                </label>
+                                <div class="form-hint">Automatically save settings changes to localStorage.</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="show-detailed-scores">
+                                    Show detailed scoring breakdown
+                                </label>
+                                <div class="form-hint">Display individual criterion scores in addition to overall band scores.</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="enable-notifications">
+                                    Enable notifications
+                                </label>
+                                <div class="form-hint">Show browser notifications for grading progress and completion.</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="batch-size">Batch Processing Size</label>
+                                <input type="number" id="batch-size" placeholder="1" min="1" max="10">
+                                <div class="form-hint">Number of essays to process simultaneously (affects memory usage).</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Save Actions -->
+                    <div class="card full-width">
+                        <div class="card-body">
+                            <div class="save-actions">
+                                <button class="btn btn-primary" id="save-settings-btn">
+                                    Save All Settings
+                                </button>
+                                <button class="btn btn-secondary" id="test-connection-btn">
+                                    Test LM Studio Connection
+                                </button>
+                                <button class="btn btn-outline" id="export-settings-btn">
+                                    Export Settings
+                                </button>
+                                <button class="btn btn-outline" id="import-settings-btn">
+                                    Import Settings
+                                </button>
+                            </div>
+                            
+                            <div class="settings-status" id="settings-status"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

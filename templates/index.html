@@ -1,946 +1,489 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IELTS Writing Grader</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<style>
-:root{
-  --bg:#0f172a;--surf:#111827;--surf2:#1f2937;--surf3:#374151;
-  --accent:#60a5fa;--accent2:#a78bfa;--accent3:#34d399;--accent4:#f59e0b;
-  --text:#e5e7eb;--muted:#9ca3af;--muted2:#6b7280;
-  --border:#374151;--border2:#4b5563;
-  --shadow:0 10px 25px -3px rgba(0,0,0,.1),0 8px 8px -5px rgba(0,0,0,.05);
-  --radius:20px;--radius-sm:16px;--radius-xs:12px;
-  --font-sans:'Inter',system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;
-  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;
-  --fs-xs:.75rem;--fs-sm:.875rem;--fs-base:1rem;--fs-lg:1.125rem;--fs-xl:1.25rem;--fs-2xl:1.5rem;--fs-3xl:1.875rem;
-  --transition:all .3s cubic-bezier(.16,.85,.4,1);
-}
-[data-theme="light"]{
-  --bg:#f8fafc;--surf:#ffffff;--surf2:#f1f5f9;--surf3:#e2e8f0;
-  --accent:#2563eb;--accent2:#7c3aed;--accent3:#16a34a;--accent4:#d97706;
-  --text:#0f172a;--muted:#64748b;--muted2:#475569;
-  --border:#e2e8f0;--border2:#cbd5e1;
-  --shadow:0 10px 25px -3px rgba(0,0,0,.08),0 8px 8px -5px rgba(0,0,0,.04);
-}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;background:linear-gradient(135deg,var(--bg),#0b1220);color:var(--text);font-family:var(--font-sans);overflow-x:hidden}
-a{color:var(--accent);text-decoration:none}
-button{font-family:inherit}
-/* Layout */
-.app{min-height:100vh;display:grid;grid-template-rows:auto 1fr;gap:16px;padding:16px}
-.header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-radius:var(--radius);background:linear-gradient(135deg,rgba(255,255,255,.03),rgba(255,255,255,.01));border:1px solid rgba(255,255,255,.05);box-shadow:var(--shadow);backdrop-filter:blur(10px)}
-.logo{display:flex;align-items:center;gap:16px}
-.logo .brand{font-size:var(--fs-2xl);font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.logo .tag{font-size:var(--fs-sm);color:var(--muted);font-weight:500}
-.nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.tab{padding:10px 16px;border-radius:999px;border:1px solid transparent;background:rgba(255,255,255,.03);color:var(--muted);cursor:pointer;font-weight:600;font-size:var(--fs-sm);transition:var(--transition);border:1px solid rgba(255,255,255,.1)}
-.tab:hover{color:var(--text);transform:translateY(-1px)}
-.tab.active{background:linear-gradient(135deg,rgba(96,165,250,.15),rgba(167,139,250,.15));border-color:rgba(255,255,255,.2);color:var(--text)}
-.lm-status{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);cursor:pointer;transition:var(--transition)}
-.lm-status:hover{border-color:rgba(255,255,255,.2)}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--muted2);box-shadow:0 0 0 0 rgba(96,165,250,.35)}
-.dot.ok{background:var(--accent3);box-shadow:0 0 12px rgba(52,163,74,.6)}
-.dot.err{background:#ef4444;box-shadow:0 0 12px rgba(239,68,68,.6)}
-.dot.warn{background:var(--accent4);animation:blink 1.5s infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
-/* Main */
-.main{display:grid;grid-template-columns:400px 1fr;gap:16px;max-width:1600px;margin:0 auto;width:100%}
-@media(max-width:1200px){.main{grid-template-columns:1fr}}
-/* Panels */
-.panel{background:linear-gradient(135deg,rgba(255,255,255,.03),rgba(255,255,255,.01));border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);backdrop-filter:blur(10px)}
-.panel-header{padding:16px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between}
-.panel-title{font-weight:700;font-size:var(--fs-sm);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
-.panel-title i{color:var(--accent)}
-.panel-body{padding:16px}
-/* Form */
-.form-grid{display:grid;grid-template-columns:1fr;gap:16px}
-.field{display:flex;flex-direction:column;gap:8px}
-.label{font-size:var(--fs-sm);font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
-.label.required::after{content:'*';color:#ef4444;font-weight:bold}
-.input,textarea{width:100%;padding:14px 16px;border-radius:var(--radius-sm);border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--text);font-family:var(--font-sans);font-size:var(--fs-base);transition:var(--transition);outline:none}
-.input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(96,165,250,.15)}
-.textarea{min-height:120px;resize:vertical}
-.dropzone{border:2px dashed rgba(255,255,255,.15);border-radius:var(--radius-sm);padding:16px;text-align:center;cursor:pointer;background:rgba(255,255,255,.03);transition:var(--transition)}
-.dropzone:hover{border-color:var(--accent);background:rgba(96,165,250,.05)}
-.dropzone .hint{font-size:var(--fs-sm);color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px}
-.dropzone .hint b{color:var(--accent);font-weight:600}
-.file-name{font-size:var(--fs-sm);color:var(--accent3);margin-top:8px;display:flex;align-items:center;gap:8px}
-.toggle-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.toggle{padding:12px;border-radius:var(--radius-sm);border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--muted);cursor:pointer;text-align:center;font-weight:600;font-size:var(--fs-sm);transition:var(--transition)}
-.toggle:hover{border-color:var(--accent);color:var(--text)}
-.toggle.active{border-color:var(--accent);background:rgba(96,165,250,.1);color:var(--accent)}
-.image-preview{margin-top:12px;display:none;justify-content:center}
-.image-preview img{max-height:200px;border-radius:var(--radius-sm);border:1px solid rgba(255,255,255,.1);box-shadow:var(--shadow)}
-.btn-primary{width:100%;padding:14px;border-radius:var(--radius-sm);border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:700;font-size:var(--fs-base);cursor:pointer;transition:var(--transition);box-shadow:0 8px 25px rgba(96,165,250,.35);text-transform:uppercase;letter-spacing:.05em}
-.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(96,165,250,.45)}
-.btn-primary:disabled{opacity:.6;cursor:not-allowed;transform:none;box-shadow:none}
-.btn-secondary{padding:10px 16px;border-radius:var(--radius-sm);border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;font-weight:600;font-size:var(--fs-sm);transition:var(--transition)}
-.btn-secondary:hover{border-color:var(--accent);transform:translateY(-1px)}
-/* Monitor */
-.monitor{position:sticky;top:16px}
-.progress{display:flex;flex-direction:column;gap:12px}
-.progress-bar{height:12px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.1)}
-.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));transition:width .4s cubic-bezier(.4,0,.2,1)}
-.progress-meta{display:flex;justify-content:space-between;font-size:var(--fs-sm);color:var(--muted);font-weight:600}
-.status-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-sm);padding:16px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.status-card .left{display:flex;align-items:center;gap:12px}
-.status-card .right{display:flex;align-items:center;gap:8px}
-.students{display:flex;flex-direction:column;gap:12px;max-height:70vh;overflow:auto;padding-right:4px}
-.students::-webkit-scrollbar{width:8px}
-.students::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:999px;border:2px solid rgba(255,255,255,.05)}
-.empty{padding:32px;text-align:center;color:var(--muted)}
-.empty .icon{font-size:3rem;margin-bottom:12px;color:rgba(255,255,255,.3)}
-.empty h3{font-size:var(--fs-xl);margin-bottom:8px;color:var(--text)}
-.empty p{font-size:var(--fs-sm);color:var(--muted2)}
-.student-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius-sm);overflow:hidden;transition:var(--transition);border-left:4px solid transparent}
-.student-card:hover{border-color:rgba(255,255,255,.15);transform:translateY(-2px)}
-.student-card.open{border-left-color:var(--accent)}
-.student-card .header{padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer}
-.student-card .avatar{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:var(--fs-base);box-shadow:0 4px 15px rgba(96,165,250,.3)}
-.student-card .info{flex:1;min-width:0}
-.student-card .name{font-weight:700;font-size:var(--fs-base);color:var(--text)}
-.student-card .id{font-size:var(--fs-sm);color:var(--muted2)}
-.student-card .status{display:flex;align-items:center;gap:8px}
-.badge{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.1);font-size:var(--fs-sm);color:var(--muted);background:rgba(255,255,255,.03);font-weight:600}
-.badge.running{border-color:var(--accent);color:var(--accent);background:rgba(96,165,250,.08)}
-.badge.done{border-color:var(--accent3);color:var(--accent3);background:rgba(52,163,74,.08)}
-.badge.error{border-color:#ef4444;color:#ef4444;background:rgba(239,68,68,.08)}
-.band{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:.9rem;box-shadow:0 4px 15px rgba(0,0,0,.3)}
-.band.t1{background:linear-gradient(135deg,#3b82f6,#8b5cf6)}
-.band.t2{background:linear-gradient(135deg,#10b981,#06b6d4)}
-.band.hidden{display:none}
-.student-card .body{padding:0 14px 14px}
-.phase{font-size:var(--fs-sm);color:var(--accent);display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:10px;background:rgba(96,165,250,.08);border-radius:var(--radius-sm);border:1px solid rgba(96,165,250,.2)}
-.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.score-block{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-sm);padding:12px}
-.score-block h4{font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
-.score-block h4 i{color:var(--accent)}
-.score-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-.score-row:last-child{border-bottom:none}
-.score-row .label{color:var(--muted2);font-size:var(--fs-sm)}
-.score-row .value{font-weight:700;color:var(--accent);font-size:var(--fs-base)}
-.overall{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
-.overall .label{font-weight:700;color:var(--text)}
-.overall .band{width:40px;height:40px}
-.error-box{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:var(--radius-sm);padding:12px;font-size:var(--fs-sm);color:#fecaca}
-.feedback-btn{width:100%;margin-top:10px;padding:10px;border-radius:var(--radius-sm);border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--muted);cursor:pointer;font-size:var(--fs-sm);transition:var(--transition);display:flex;align-items:center;justify-content:center;gap:8px}
-.feedback-btn:hover{border-color:var(--accent);color:var(--accent)}
-.feedback-box{margin-top:10px;padding:14px;border-radius:var(--radius-sm);border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);font-size:var(--fs-sm);line-height:1.7;color:var(--muted2);display:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
-.feedback-box.open{display:block;animation:fadeIn .3s ease}
-@keyframes fadeIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
-/* Download */
-.download{display:none;margin-top:12px;padding:14px;border-radius:var(--radius-sm);background:rgba(52,163,74,.1);border:1px solid rgba(52,163,74,.25);align-items:center;gap:12px;flex-wrap:wrap}
-.download.visible{display:flex;animation:slideDown .4s ease}
-.download .label{color:var(--accent3);flex:1;font-size:var(--fs-sm);font-weight:600}
-.download .link{padding:10px 16px;border-radius:var(--radius-sm);border:1px solid var(--accent3);background:transparent;color:var(--accent3);text-decoration:none;font-size:var(--fs-sm);display:inline-flex;align-items:center;gap:8px;transition:var(--transition);font-weight:600}
-.download .link:hover{background:rgba(52,163,74,.15);transform:translateY(-1px)}
-/* History */
-.history-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:16px}
-.history-header h2{font-size:var(--fs-2xl);font-weight:800;display:flex;align-items:center;gap:12px}
-.history-header .actions{display:flex;align-items:center;gap:8px}
-.history-actions{display:flex;align-items:center;gap:8px}
-.history-actions .btn{padding:8px 12px;border-radius:var(--radius-sm);border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;font-weight:600;font-size:var(--fs-sm);transition:var(--transition)}
-.history-actions .btn:hover{border-color:var(--accent);transform:translateY(-1px)}
-.history-actions .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff}
-.history-list{display:flex;flex-direction:column;gap:16px}
-.history-session{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius-sm);overflow:hidden;transition:var(--transition)}
-.history-session .header{padding:16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
-.history-session .header:hover{background:rgba(255,255,255,.03)}
-.history-session .meta{flex:1}
-.history-session .title{font-weight:700;font-size:var(--fs-base);color:var(--text);display:flex;align-items:center;gap:10px}
-.history-session .title .status-dot{width:8px;height:8px;border-radius:50%;background:var(--accent3);box-shadow:0 0 8px rgba(52,163,74,.5)}
-.history-session .date{font-size:var(--fs-sm);color:var(--muted2);margin-top:4px;display:flex;align-items:center;gap:6px}
-.history-session .badge{font-size:var(--fs-sm);padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.1);color:var(--muted);background:rgba(255,255,255,.03);font-weight:600;display:flex;align-items:center;gap:6px}
-.history-session .actions{display:flex;align-items:center;gap:8px}
-.history-session .actions .btn{padding:6px 10px;border-radius:var(--radius-sm);border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;font-weight:600;font-size:var(--fs-sm);transition:var(--transition);display:flex;align-items:center;gap:6px}
-.history-session .actions .btn:hover{border-color:var(--accent);transform:translateY(-1px)}
-.history-session .actions .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff}
-.history-session .body{padding:0 16px 16px;border-top:1px solid rgba(255,255,255,.08);display:none}
-.history-session.open .body{display:block}
-.topics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
-.topic{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-sm);padding:12px}
-.topic .label{font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:6px}
-.topic p{font-size:var(--fs-sm);line-height:1.6;color:var(--text)}
-.students-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin-top:12px}
-.history-student{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius-sm);overflow:hidden;transition:var(--transition)}
-.history-student .header{padding:12px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
-.history-student .header:hover{background:rgba(255,255,255,.03)}
-.history-student .left{display:flex;align-items:center;gap:10px}
-.history-student .avatar{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:.8rem}
-.history-student .info{flex:1}
-.history-student .name{font-weight:700;font-size:var(--fs-sm);color:var(--text)}
-.history-student .id{font-size:var(--fs-xs);color:var(--muted2)}
-.history-student .right{display:flex;align-items:center;gap:8px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{font-size:var(--fs-xs);padding:4px 8px;border-radius:999px;font-weight:700;display:flex;align-items:center;gap:6px}
-.chip.t1{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
-.chip.t2{background:rgba(139,92,246,.15);color:#c084fc;border:1px solid rgba(139,92,246,.3)}
-.history-student .body{padding:0 12px 12px;display:none}
-.history-student.open .body{display:block}
-.no-history{padding:32px;text-align:center;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:12px}
-.no-history .icon{font-size:3rem;color:rgba(255,255,255,.3)}
-.no-history h3{font-size:var(--fs-xl);margin-bottom:8px;color:var(--text)}
-.no-history p{font-size:var(--fs-sm);color:var(--muted2)}
-/* Settings Modal */
-.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.6);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:100}
-.modal-overlay.open{display:flex}
-.modal{width:min(900px,95vw);background:linear-gradient(135deg,rgba(255,255,255,.03),rgba(255,255,255,.01));border:1px solid rgba(255,255,255,.1);border-radius:var(--radius);box-shadow:var(--shadow);max-height:85vh;overflow:auto;animation:modalSlideIn .3s ease}
-@keyframes modalSlideIn{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
-.modal-header{padding:16px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-between}
-.modal-title{font-weight:800;font-size:var(--fs-lg);display:flex;align-items:center;gap:12px}
-.modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:var(--fs-lg);width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:var(--transition)}
-.modal-close:hover{background:rgba(255,255,255,.05);color:var(--text)}
-.modal-body{padding:20px}
-.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.section{border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-sm);overflow:hidden}
-.section-header{padding:12px 16px;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.1);font-weight:700;font-size:var(--fs-sm);color:var(--muted);display:flex;align-items:center;gap:8px}
-.section-body{padding:16px;display:grid;gap:12px}
-.setting-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
-.setting-label{font-size:var(--fs-sm);color:var(--muted);display:flex;align-items:center;gap:8px}
-.setting-input{padding:12px;border-radius:var(--radius-sm);border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--text);font-size:var(--fs-sm);transition:var(--transition)}
-.setting-input:focus{outline:none;border-color:var(--accent)}
-.setting-textarea{min-height:100px;resize:vertical}
-.modal-footer{padding:16px;border-top:1px solid rgba(255,255,255,.1);display:flex;justify-content:flex-end;gap:12px}
-/* Animations */
-@keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
-.animate-in{animation:slideDown .3s ease}
-/* Utility */
-.hidden{display:none !important}
-.restore-banner{background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(245,158,11,.05));border:1px solid rgba(245,158,11,.3);border-radius:var(--radius-sm);padding:12px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.restore-banner .left{display:flex;align-items:center;gap:12px}
-.restore-banner .actions{display:flex;align-items:center;gap:8px}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IELTS Writing Grader</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body class="app" data-theme="light">
-  <header class="header">
-    <div class="logo">
-      <div class="brand">IELTS Grader</div>
-      <div class="tag">AI-Powered Writing Assessment</div>
+<body>
+    <div class="app">
+<!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+<h2 id="page-title">Dashboard</h2>
+            <nav class="top-nav">
+                <a href="#dashboard" class="nav-link active" data-page="dashboard">
+                    <span class="nav-icon">&#x1F4CA;</span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+                <a href="#history" class="nav-link" data-page="history">
+                    <span class="nav-icon">&#x1F558;</span>
+                    <span class="nav-text">History</span>
+                </a>
+                <a href="#statistics" class="nav-link" data-page="statistics">
+                    <span class="nav-icon">&#x1F4C8;</span>
+                    <span class="nav-text">Statistics</span>
+                </a>
+                <a href="#settings" class="nav-link" data-page="settings">
+                    <span class="nav-icon">&#x2699;</span>
+                    <span class="nav-text">Settings</span>
+                </a>
+                <a href="#about" class="nav-link" data-page="about">
+                    <span class="nav-icon">&#x2139;</span>
+                    <span class="nav-text">About Project</span>
+                </a>
+            </nav>
+                <div class="top-bar-actions">
+                    <button class="theme-toggle" id="theme-toggle" title="Toggle theme">&#x1F317;</button>
+                    <div class="lm-status" id="lm-status">
+                        <span class="status-dot"></span>
+                        <span class="status-text">Checking LM Studio...</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="settings-status" id="app-status"></div>
+
+            <!-- Dashboard Page -->
+            <section id="dashboard" class="page active">
+                <div class="page-header">
+                    <h1>IELTS Writing Assessment</h1>
+                    <p>Upload essays and start grading with AI-powered evaluation</p>
+                </div>
+
+                <div class="dashboard-grid">
+                    <!-- Session Setup Section -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Session Setup</h3>
+                            <span class="card-subtitle">Configure your grading session</span>
+                        </div>
+                        <div class="card-body">
+                            <form id="session-form">
+                                <div class="form-group">
+                                    <label for="session-name">Session Name</label>
+                                    <input type="text" id="session-name" name="session-name" placeholder="e.g., Mock Exam May 2025">
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="task1-topic">Task 1 Topic</label>
+                                    <textarea id="task1-topic" name="task1-topic" placeholder="Paste Task 1 prompt here..."></textarea>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="task2-topic">Task 2 Topic</label>
+                                    <textarea id="task2-topic" name="task2-topic" placeholder="Paste Task 2 prompt here..."></textarea>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" id="enable-feedback">
+                                        Enable examiner feedback
+                                    </label>
+                                </div>
+
+                                <div class="file-upload-group">
+                                    <div class="file-upload">
+                                        <input type="file" id="essays-file" accept=".docx" required>
+                                        <label for="essays-file">
+                                            Essays DOCX (required)
+                                            <div class="file-preview" id="essays-preview">No file selected</div>
+                                        </label>
+                                    </div>
+
+                                    <div class="file-upload">
+                                        <input type="file" id="template-file" accept=".xlsx">
+                                        <label for="template-file">
+                                            XLSX Template (optional)
+                                            <div class="file-preview" id="template-preview">No file selected</div>
+                                        </label>
+                                    </div>
+
+                                    <div class="file-upload">
+                                        <input type="file" id="image-file" accept="image/*">
+                                        <label for="image-file">
+                                            Task 1 Image (optional)
+                                            <div class="file-preview" id="image-preview">No file selected</div>
+                                        </label>
+                                        <div class="image-preview-container" id="image-preview-container"></div>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary" id="start-grading-btn">
+                                    Start Grading
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Progress Section -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Progress</h3>
+                            <span class="card-subtitle">Live grading progress</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="progress-container" id="progress-container" style="display: none;">
+                                <div class="progress-info">
+                                    <div class="progress-text">
+                                        <span id="current-student">Waiting to start...</span>
+                                        <span id="current-phase" class="phase-badge">Idle</span>
+                                    </div>
+                                    <div class="progress-stats">
+                                        <span id="progress-count">0/0</span>
+                                    </div>
+                                </div>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="progress-fill"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="progress-placeholder" id="progress-placeholder">
+                                <div class="placeholder-icon">&#x1F4CA;</div>
+                                <p>Upload essays to begin grading</p>
+                            </div>
+
+                            <div class="download-section" id="download-section" style="display: none;">
+                                <h4>Results Ready</h4>
+                                <div class="download-buttons">
+                                    <a href="#" id="download-docx" class="btn btn-secondary">Download DOCX</a>
+                                    <a href="#" id="download-xlsx" class="btn btn-secondary">Download XLSX</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Results Section -->
+                    <div class="card full-width">
+                        <div class="card-header">
+                            <h3>Results</h3>
+                            <span class="card-subtitle">Grading results and student details</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="results-container" id="results-container">
+                                <div class="empty-state">
+                                    <div class="empty-icon">&#x1F4DD;</div>
+                                    <h3>No results yet</h3>
+                                    <p>Complete a grading session to see results here</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- History Page -->
+            <section id="history" class="page">
+                <div class="page-header">
+                    <h1>Grading History</h1>
+                    <p>Previous grading sessions and their results</p>
+                </div>
+
+                <div class="history-container" id="history-container">
+                    <div class="loading">Loading history...</div>
+                </div>
+            </section>
+
+            <!-- Statistics Page -->
+            <section id="statistics" class="page">
+                <div class="page-header">
+                    <h1>Statistics</h1>
+                    <p>Performance metrics and insights</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-sessions">0</div>
+                        <div class="stat-label">Total Sessions</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-students">0</div>
+                        <div class="stat-label">Total Students</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="avg-task1">0.0</div>
+                        <div class="stat-label">Avg Task 1 Score</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="avg-task2">0.0</div>
+                        <div class="stat-label">Avg Task 2 Score</div>
+                    </div>
+                </div>
+
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <h3>Score Distribution</h3>
+                        <div class="chart-placeholder">Chart will be implemented here</div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Performance Trends</h3>
+                        <div class="chart-placeholder">Chart will be implemented here</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Page -->
+            <section id="settings" class="page">
+                <div class="page-header">
+                    <h1>Settings</h1>
+                    <p>Configure application preferences and IELTS prompts</p>
+                </div>
+
+                <div class="settings-grid">
+                    <!-- Model Configuration -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Model Configuration</h3>
+                            <span class="card-subtitle">Configure your LLM model settings</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label for="model-name">LLM Model Name</label>
+                                <input type="text" id="model-name" placeholder="e.g., local-model, mistral, llama">
+                                <div class="form-hint">The model name used for grading essays. Must match your LM Studio model.</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="lm-studio-url">LM Studio URL</label>
+                                <input type="text" id="lm-studio-url" placeholder="http://localhost:1234">
+                                <div class="form-hint">The URL where your LM Studio server is running.</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="timeout">Timeout (seconds)</label>
+                                <input type="number" id="timeout" placeholder="180" min="30" max="600">
+                                <div class="form-hint">Maximum time to wait for AI response before timing out.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Prompts -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>IELTS Prompts</h3>
+                            <span class="card-subtitle">Edit system and task-specific prompts</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label for="system-prompt">System Prompt</label>
+                                <textarea id="system-prompt" placeholder="System prompt used for IELTS grading..."></textarea>
+                                <div class="form-hint">Global instructions. Keep this aligned with IELTS band descriptors.</div>
+                            </div>
+                            <div class="form-group">
+                                <label for="task1-prompt">Task 1 Prompt</label>
+                                <textarea id="task1-prompt" placeholder="Task 1 prompt template..."></textarea>
+                                <div class="form-hint">Use placeholders: {task}, {response}, {band_scale}.</div>
+                            </div>
+                            <div class="form-group">
+                                <label for="task2-prompt">Task 2 Prompt</label>
+                                <textarea id="task2-prompt" placeholder="Task 2 prompt template..."></textarea>
+                                <div class="form-hint">Use placeholders: {task}, {response}, {band_scale}.</div>
+                            </div>
+                            
+                            <div class="prompt-preview">
+                                <h4>System Prompt Preview</h4>
+                                <div class="prompt-content" id="prompt-preview-content">
+                                    No prompt saved yet.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Theme Settings -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Theme Settings</h3>
+                            <span class="card-subtitle">Customize the application appearance</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label>Color Theme</label>
+                                <div class="theme-options">
+                                    <label class="theme-option">
+                                        <input type="radio" name="theme" value="light" checked>
+                                        <span class="theme-dot light"></span>
+                                        <span class="theme-name">Light</span>
+                                    </label>
+                                    <label class="theme-option">
+                                        <input type="radio" name="theme" value="dark">
+                                        <span class="theme-dot dark"></span>
+                                        <span class="theme-name">Dark</span>
+                                    </label>
+                                </div>
+                                <div class="form-hint">Choose between light and dark themes for the application interface.</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="accent-color">Accent Color</label>
+                                <input type="color" id="accent-color" value="#4a87f5">
+                                <div class="form-hint">Customize the primary accent color used throughout the application.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Data Management -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Data Management</h3>
+                            <span class="card-subtitle">Manage your application data</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label>Local Storage</label>
+                                <div class="storage-info">
+                                    <div class="storage-item">
+                                        <span class="storage-label">Settings:</span>
+                                        <span class="storage-value" id="settings-size">0 KB</span>
+                                    </div>
+                                    <div class="storage-item">
+                                        <span class="storage-label">Manual Feedback:</span>
+                                        <span class="storage-value" id="feedback-size">0 KB</span>
+                                    </div>
+                                    <div class="storage-item">
+                                        <span class="storage-label">Total:</span>
+                                        <span class="storage-value" id="total-size">0 KB</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button class="btn btn-secondary" id="clear-feedback-btn">Clear Manual Feedback</button>
+                                <button class="btn btn-danger" id="reset-settings-btn">Reset All Settings</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Advanced Settings -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Advanced Settings</h3>
+                            <span class="card-subtitle">Fine-tune the grading behavior</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="auto-save">
+                                    Auto-save settings
+                                </label>
+                                <div class="form-hint">Automatically save settings changes to localStorage.</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="show-detailed-scores">
+                                    Show detailed scoring breakdown
+                                </label>
+                                <div class="form-hint">Display individual criterion scores in addition to overall band scores.</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="enable-notifications">
+                                    Enable notifications
+                                </label>
+                                <div class="form-hint">Show browser notifications for grading progress and completion.</div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="batch-size">Batch Processing Size</label>
+                                <input type="number" id="batch-size" placeholder="1" min="1" max="10">
+                                <div class="form-hint">Number of essays to process simultaneously (affects memory usage).</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Save Actions -->
+                    <div class="card full-width">
+                        <div class="card-body">
+                            <div class="save-actions">
+                                <button class="btn btn-primary" id="save-settings-btn">
+                                    Save All Settings
+                                </button>
+                                <button class="btn btn-secondary" id="test-connection-btn">
+                                    Test LM Studio Connection
+                                </button>
+                                <button class="btn btn-outline" id="export-settings-btn">
+                                    Export Settings
+                                </button>
+                                <button class="btn btn-outline" id="import-settings-btn">
+                                    Import Settings
+                                </button>
+                            </div>
+                            
+                            <div class="settings-status" id="settings-status"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- About Page -->
+            <section id="about" class="page">
+                <div class="page-header">
+                    <h1>About Project</h1>
+                    <p>Learn more about the IELTS Writing Grader</p>
+                </div>
+
+                <div class="about-content">
+                    <div class="card">
+                        <div class="card-body">
+                            <h3>IELTS Writing Grader</h3>
+                            <p>A tool for evaluating IELTS essays using a local LLM through LM Studio. This application provides automated scoring based on official IELTS band descriptors.</p>
+                            
+                            <div class="feature-list">
+                                <div class="feature-item">
+                                    <span class="feature-icon">&#x1F916;</span>
+                                    <div>
+                                        <h4>AI-Powered Evaluation</h4>
+                                        <p>Uses local LLM for consistent, objective scoring</p>
+                                    </div>
+                                </div>
+                                <div class="feature-item">
+                                    <span class="feature-icon">&#x1F4CA;</span>
+                                    <div>
+                                        <h4>Comprehensive Analysis</h4>
+                                        <p>Evaluates all IELTS writing criteria: Task Achievement, Coherence, Lexical, and Grammar</p>
+                                    </div>
+                                </div>
+                                <div class="feature-item">
+                                    <span class="feature-icon">&#x1F4C1;</span>
+                                    <div>
+                                        <h4>Flexible Input</h4>
+                                        <p>Supports DOCX essays, XLSX templates, and visual Task 1 inputs</p>
+                                    </div>
+                                </div>
+                                <div class="feature-item">
+                                    <span class="feature-icon">&#x1F4BE;</span>
+                                    <div>
+                                        <h4>Local Processing</h4>
+                                        <p>All data processed locally for privacy and security</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Author Information</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="author-info">
+                                <div class="author-avatar">&#x1F464;</div>
+                                <div class="author-details">
+                                    <h4>Developer</h4>
+                                    <p>Created for personal use to streamline IELTS essay grading process</p>
+                                    <p><strong>Purpose:</strong> Provide consistent, objective evaluation of IELTS writing tasks using AI technology while maintaining data privacy through local processing.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
     </div>
-    <div class="nav">
-      <button class="tab active" onclick="goTab('grader',this)">📝 Grade Essays</button>
-      <button class="tab" onclick="goTab('history',this);loadHist()">📚 History</button>
-      <button class="tab" onclick="openSettings()">⚙️ Settings</button>
-      <button class="tab" onclick="toggleTheme()" title="Toggle Theme">
-        <i class="fas fa-moon" id="theme-icon"></i>
-        <span id="theme-text">Dark</span>
-      </button>
-      <div class="lm-status" onclick="checkLM()" title="LM Studio Connection">
-        <div class="dot blink" id="lmdot"></div>
-        <span id="lmtxt">Checking...</span>
-      </div>
-    </div>
-  </header>
 
-  <main class="main">
-    <!-- Grader Section -->
-    <section id="pg-grader" class="panel active">
-      <div class="panel-header">
-        <div class="panel-title">Upload & Configure</div>
-      </div>
-      <div class="panel-body">
-        <form id="mform" class="form-grid">
-          <div class="field">
-            <label class="label">Session Name</label>
-            <input type="text" name="session_name" class="input" placeholder="e.g. Mock Exam May 2025">
-          </div>
-          
-          <div class="field">
-            <label class="label">Essays DOCX <span style="color:#ef4444">*</span></label>
-            <div class="dropzone" id="drop-essays" onclick="document.getElementById('fi-e').click()">
-              <div class="hint">Drop file or <b>browse</b></div>
-              <div class="file-name" id="fn-e"></div>
-            </div>
-            <input type="file" name="essays_file" accept=".docx" required id="fi-e" style="display:none">
-          </div>
-
-          <div class="field">
-            <label class="label">Excel Template (optional)</label>
-            <div class="dropzone" id="drop-xlsx" onclick="document.getElementById('fi-x').click()">
-              <div class="hint">Drop .xlsx or <b>browse</b></div>
-              <div class="file-name" id="fn-x"></div>
-            </div>
-            <input type="file" name="xlsx_file" accept=".xlsx" id="fi-x" style="display:none">
-          </div>
-
-          <div class="field">
-            <label class="label">Task 1 Prompt <span style="color:#ef4444">*</span></label>
-            <textarea name="task1_topic" class="textarea" placeholder="Paste Task 1 prompt..."></textarea>
-          </div>
-
-          <div class="field">
-            <label class="label">Task 1 — visual included?</label>
-            <div class="toggle-row">
-              <button type="button" class="toggle on" id="opt-n" onclick="setVis(false)">No visual</button>
-              <button type="button" class="toggle" id="opt-y" onclick="setVis(true)">Has chart / diagram</button>
-            </div>
-          </div>
-
-          <div class="field" id="imgfld" style="display:none">
-            <label class="label">Task 1 Image <span style="color:#ef4444">*</span></label>
-            <div class="dropzone" id="drop-image" onclick="document.getElementById('fi-i').click()">
-              <div class="hint">Upload chart/diagram — <b>browse</b></div>
-              <div class="file-name" id="fn-i"></div>
-            </div>
-            <input type="file" name="task1_image" accept="image/*" id="fi-i" style="display:none">
-            <div class="image-preview" id="iprev">
-              <img id="iimg" src="" alt="">
-            </div>
-          </div>
-
-          <div class="field">
-            <label class="label">Task 2 Prompt <span style="color:#ef4444">*</span></label>
-            <textarea name="task2_topic" class="textarea" placeholder="Paste Task 2 prompt..."></textarea>
-          </div>
-
-          <div class="field">
-            <label class="checkbox-label">
-              <input type="checkbox" id="include_feedback" name="include_feedback">
-              Include detailed feedback
-            </label>
-          </div>
-
-          <button type="submit" class="btn-primary" id="gobtn">▶ Start Grading</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- Monitor Section -->
-    <aside class="panel monitor">
-      <div class="panel-header">
-        <div class="panel-title">Live Monitor</div>
-      </div>
-      <div class="panel-body">
-        <div id="pbwrap" style="display:none" class="progress">
-          <div class="progress-meta">
-            <span>Progress</span>
-            <span><span id="pdone">0</span>/<span id="ptot">0</span></span>
-          </div>
-          <div class="progress-bar"><div class="progress-fill" id="pbar"></div></div>
-          <div class="progress-meta">
-            <span id="pst">Waiting...</span>
-            <span id="ppct">0%</span>
-          </div>
-        </div>
-
-        <div class="download" id="dlbar">
-          <span class="label">✅ Grading complete!</span>
-          <a href="/download/results.xlsx" class="link"><i class="fas fa-file-excel"></i> Excel</a>
-          <a href="/download/results.docx" class="link"><i class="fas fa-file-word"></i> Word</a>
-        </div>
-
-        <div id="slist" class="students">
-          <div class="empty"><div class="icon"><i class="fas fa-graduation-cap"></i></div><p>Upload essays to begin</p></div>
-        </div>
-      </div>
-    </aside>
-  </main>
-
-  <!-- History Section -->
-  <section id="pg-history" class="panel hidden" style="margin:0 16px 16px">
-    <div class="panel-header">
-      <div class="panel-title">Grading History</div>
-    </div>
-    <div class="panel-body">
-      <div class="history-header">
-        <h2>Previous Sessions</h2>
-        <span class="badge">Saved on disk · last 50 sessions</span>
-      </div>
-      <div class="history-list" id="hlst">
-        <div class="no-history">Loading...</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Settings Modal -->
-  <div class="modal-overlay" id="settings-modal">
-    <div class="modal">
-      <div class="modal-header">
-        <div class="modal-title">Settings</div>
-        <button class="modal-close" onclick="closeSettings()">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="settings-grid">
-          <!-- Neural Network Settings -->
-          <div class="section">
-            <div class="section-header">Neural Network</div>
-            <div class="section-body">
-              <div class="setting-row">
-                <label class="setting-label">Model</label>
-                <input type="text" id="setting-model" class="setting-input" placeholder="local-model">
-              </div>
-              <div class="setting-row">
-                <label class="setting-label">Temperature</label>
-                <input type="number" id="setting-temp" class="setting-input" step="0.05" min="0" max="2">
-              </div>
-              <div class="setting-row">
-                <label class="setting-label">Max Tokens</label>
-                <input type="number" id="setting-max-tokens" class="setting-input">
-              </div>
-              <div class="setting-row">
-                <label class="setting-label">Timeout (s)</label>
-                <input type="number" id="setting-timeout" class="setting-input">
-              </div>
-              <div class="setting-row">
-                <label class="setting-label">LM Studio URL</label>
-                <input type="text" id="setting-url" class="setting-input" placeholder="http://localhost:1234">
-              </div>
-            </div>
-          </div>
-
-          <!-- Prompts -->
-          <div class="section">
-            <div class="section-header">Prompts</div>
-            <div class="section-body">
-              <div class="field">
-                <label class="setting-label">Task 1 System Prompt</label>
-                <textarea id="setting-t1-system" class="setting-input setting-textarea"></textarea>
-              </div>
-              <div class="field">
-                <label class="setting-label">Task 2 System Prompt</label>
-                <textarea id="setting-t2-system" class="setting-input setting-textarea"></textarea>
-              </div>
-            </div>
-          </div>
-
-          <!-- UI Settings -->
-          <div class="section">
-            <div class="section-header">UI Settings</div>
-            <div class="section-body">
-              <div class="setting-row">
-                <label class="setting-label">Theme</label>
-                <select id="setting-theme" class="setting-input">
-                  <option value="light">Light</option>
-                  <option value="dark">Dark</option>
-                </select>
-              </div>
-              <div class="setting-row">
-                <label class="setting-label">Font Size</label>
-                <select id="setting-font" class="setting-input">
-                  <option value="small">Small</option>
-                  <option value="medium" selected>Medium</option>
-                  <option value="large">Large</option>
-                </select>
-              </div>
-              <div class="setting-row">
-                <label class="setting-label">Animations</label>
-                <select id="setting-anim" class="setting-input">
-                  <option value="true">Enabled</option>
-                  <option value="false">Disabled</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <!-- Task Templates -->
-          <div class="section">
-            <div class="section-header">Task Templates</div>
-            <div class="section-body">
-              <div class="field">
-                <label class="setting-label">Task 1 Template</label>
-                <textarea id="setting-t1-template" class="setting-input setting-textarea"></textarea>
-              </div>
-              <div class="field">
-                <label class="setting-label">Task 2 Template</label>
-                <textarea id="setting-t2-template" class="setting-input setting-textarea"></textarea>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn-secondary" onclick="closeSettings()">Cancel</button>
-        <button class="btn-save" onclick="saveSettings()">Save Settings</button>
-      </div>
-    </div>
-  </div>
-
-<script>
-// ── State ──
-let studentMap={}, cardMap={}, currentSettings={};
-
-// ── Theme & UI ──
-function applyTheme(theme){
-  document.body.setAttribute('data-theme', theme);
-  localStorage.setItem('theme', theme);
-}
-function applyFontSize(size){
-  document.body.style.fontSize = size === 'small' ? '14px' : size === 'large' ? '18px' : '16px';
-  localStorage.setItem('font-size', size);
-}
-function applyAnimations(enabled){
-  const val = enabled === 'true' ? 'all .2s cubic-bezier(.16,.85,.4,1)' : 'none';
-  document.documentElement.style.setProperty('--transition', val);
-  localStorage.setItem('animations', enabled);
-}
-
-// ── LM Check ──
-async function checkLM(){
-  const d=document.getElementById('lmdot'),t=document.getElementById('lmtxt');
-  d.className='dot blink';t.textContent='Checking...';
-  try{
-    const r=await fetch('/lm_test');const j=await r.json();
-    if(j.result&&!j.result.startsWith('ERROR')){d.className='dot ok';t.textContent='Connected';}
-    else{d.className='dot err';t.textContent='Not connected';}
-  }catch(e){d.className='dot err';t.textContent='localhost:1234 unreachable';}
-}
-checkLM();
-
-// ── Settings Modal ──
-async function openSettings(){
-  try{
-    const r=await fetch('/settings');currentSettings=await r.json();
-    populateSettings(currentSettings);
-    document.getElementById('settings-modal').classList.add('open');
-  }catch(e){alert('Failed to load settings');}
-}
-function closeSettings(){document.getElementById('settings-modal').classList.remove('open');}
-function populateSettings(s){
-  const nn=s.neural_network||{};
-  document.getElementById('setting-model').value=nn.model||'local-model';
-  document.getElementById('setting-temp').value=nn.temperature||0.35;
-  document.getElementById('setting-max-tokens').value=nn.max_tokens||800;
-  document.getElementById('setting-timeout').value=nn.timeout||180;
-  document.getElementById('setting-url').value=nn.lm_studio_url||'http://localhost:1234';
-  
-  const prompts=s.prompts||{};
-  document.getElementById('setting-t1-system').value=prompts.task1_system||'';
-  document.getElementById('setting-t2-system').value=prompts.task2_system||'';
-  document.getElementById('setting-t1-template').value=prompts.task1_template||'';
-  document.getElementById('setting-t2-template').value=prompts.task2_template||'';
-  
-  const ui=s.ui||{};
-  document.getElementById('setting-theme').value=ui.theme||'light';
-  document.getElementById('setting-font').value=ui.font_size||'medium';
-  document.getElementById('setting-anim').value=ui.animations===false?'false':'true';
-}
-async function saveSettings(){
-  const nn={
-    model:document.getElementById('setting-model').value,
-    temperature:parseFloat(document.getElementById('setting-temp').value),
-    max_tokens:parseInt(document.getElementById('setting-max-tokens').value,10),
-    timeout:parseInt(document.getElementById('setting-timeout').value,10),
-    lm_studio_url:document.getElementById('setting-url').value
-  };
-  const prompts={
-    task1_system:document.getElementById('setting-t1-system').value,
-    task2_system:document.getElementById('setting-t2-system').value,
-    task1_template:document.getElementById('setting-t1-template').value,
-    task2_template:document.getElementById('setting-t2-template').value
-  };
-  const ui={
-    theme:document.getElementById('setting-theme').value,
-    font_size:document.getElementById('setting-font').value,
-    animations:document.getElementById('setting-anim').value==='true'
-  };
-  const payload={neural_network:nn,prompts:prompts,ui:ui};
-  try{
-    await fetch('/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-    currentSettings=payload;
-    applyTheme(ui.theme);
-    applyFontSize(ui.font_size);
-    applyAnimations(ui.animations);
-    closeSettings();
-    alert('Settings saved!');
-  }catch(e){alert('Failed to save settings');}
-}
-
-// ── Visual Toggle ──
-function setVis(v){
-  document.getElementById('imgfld').style.display=v?'block':'none';
-  document.getElementById('opt-y').classList.toggle('on',v);
-  document.getElementById('opt-n').classList.toggle('on',!v);
-  document.querySelector('#opt-y input[type="radio"]').checked=v;
-  document.querySelector('#opt-n input[type="radio"]').checked=!v;
-}
-
-// ── File Inputs ──
-['fi-e','fi-x','fi-i'].forEach(id=>{
-  const el=document.getElementById(id);
-  if(!el)return;
-  el.addEventListener('change',function(){
-    const name=this.files[0]?.name||'';
-    const fn=document.getElementById('fn-'+id.slice(-1));
-    if(fn){fn.textContent=name;fn.style.display=name?'block':'none';}
-  });
-});
-document.getElementById('fi-i').addEventListener('change',function(){
-  if(!this.files[0])return;
-  const r=new FileReader();
-  r.onload=e=>{document.getElementById('iimg').src=e.target.result;document.getElementById('iprev').style.display='flex';};
-  r.readAsDataURL(this.files[0]);
-});
-
-// ── Tabs ──
-function goTab(id,el){
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.panel').forEach(p=>p.classList.add('hidden'));
-  document.getElementById('pg-'+id).classList.add('active');
-  document.getElementById('pg-'+id).classList.remove('hidden');
-  el.classList.add('active');
-}
-
-// ── Form Submit ──
-document.getElementById('mform').addEventListener('submit',async function(e){
-  e.preventDefault();
-  const btn=document.getElementById('gobtn');
-  btn.disabled=true;btn.textContent='⏳ Uploading...';
-  studentMap={};cardMap={};
-  const fd=new FormData(this);
-  try{
-    const r=await fetch('/upload',{method:'POST',body:fd});
-    const d=await r.json();
-    if(d.error){alert('Error: '+d.error);btn.disabled=false;btn.textContent='▶ Start Grading';return;}
-    document.getElementById('pbwrap').style.display='block';
-    document.getElementById('ptot').textContent=d.total;
-    document.getElementById('dlbar').classList.remove('visible');
-    const sl=document.getElementById('slist');
-    sl.innerHTML='<div class="empty"><div class="icon"><i class="fas fa-spinner fa-spin"></i></div><p>Waiting for first result...</p></div>';
-    pollProgress();
-  }catch(err){alert('Upload failed: '+err);btn.disabled=false;btn.textContent='▶ Start Grading';}
-});
-
-// ── Poll ──
-let _pollTimer=null;
-async function pollProgress(){
-  try{
-    const r=await fetch('/progress');const s=await r.json();
-    applyState(s);
-    if(s.running||(s.total>0&&s.done<s.total)){
-      _pollTimer=setTimeout(pollProgress,700);
-    }else if(s.current_phase==='done'&&s.done>=s.total&&s.total>0){
-      applyState(s);
-      document.getElementById('dlbar').classList.add('visible');
-      document.getElementById('gobtn').disabled=false;
-      document.getElementById('gobtn').textContent='▶ Start Grading';
-    }else{
-      _pollTimer=setTimeout(pollProgress,700);
-    }
-    if(s.error) document.getElementById('pst').textContent='❌ '+s.error;
-  }catch(e){_pollTimer=setTimeout(pollProgress,1500);}
-}
-
-function applyState(s){
-  const done=s.done||0,tot=s.total||0,pct=tot>0?Math.round(done/tot*100):0;
-  document.getElementById('pbar').style.width=pct+'%';
-  document.getElementById('pdone').textContent=done;
-  document.getElementById('ptot').textContent=tot;
-  document.getElementById('ppct').textContent=pct+'%';
-  const ph=s.current_phase||'',cur=s.current||'';
-  if(ph==='done') document.getElementById('pst').textContent='✅ Done!';
-  else if(cur) document.getElementById('pst').textContent=cur+(ph==='task1'?' — Task 1':ph==='task2'?' — Task 2':'');
-
-  (s.results||[]).forEach(r=>upsertCard(r,'done'));
-  if(s.running&&s.current){
-    const inDone=(s.results||[]).some(r=>r.student===s.current);
-    if(!inDone) upsertCard({student:s.current,student_id:''},{displayStatus:'running',phase:ph});
-    else patchCardState(s.current,'done');
-  }
-}
-
-// ── Cards ──
-function upsertCard(rdata, stateOrObj){
-  const name=rdata.student;
-  if(!cardMap[name]) createCard(name,rdata.student_id||'');
-  if(!studentMap[name]) studentMap[name]={};
-  Object.assign(studentMap[name], rdata);
-  if(typeof stateOrObj==='string') studentMap[name].displayStatus=stateOrObj;
-  patchCard(name);
-}
-
-function createCard(name,sid){
-  const sl=document.getElementById('slist');
-  const emp=sl.querySelector('.empty');if(emp) emp.remove();
-  const el=document.createElement('div');
-  el.className='student-card';
-  el.dataset.name=name;
-  const ini=name.split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
-  el.innerHTML=`
-    <div class="header" onclick="this.parentElement.classList.toggle('open')">
-      <div class="avatar">${ini}</div>
-      <div class="info">
-        <div class="name">${esc(name)}</div>
-        ${sid?`<div class="id">${esc(sid)}</div>`:''}
-      </div>
-      <div class="status">
-        <div class="band t1" id="b1-${uid(name)}"></div>
-        <div class="band t2" id="b2-${uid(name)}"></div>
-        <span class="badge" id="st-${uid(name)}"></span>
-      </div>
-    </div>
-    <div class="body" id="bd-${uid(name)}"></div>`;
-  sl.prepend(el);
-  cardMap[name]=el;
-}
-
-function patchCard(name){
-  const el=cardMap[name];if(!el) return;
-  const s=studentMap[name]||{};
-  const isRun=s.displayStatus==='running';
-  const isDone=s.displayStatus==='done';
-  const t1=s.task1_scores||{}, t2=s.task2_scores||{};
-  const hasErr=!!(t1.error||t2.error);
-  const u=uid(name);
-
-  el.classList.toggle('open', isDone && !hasErr);
-  el.setAttribute('data-state', isRun?'running': hasErr?'error':'done');
-
-  const b1=document.getElementById('b1-'+u), b2=document.getElementById('b2-'+u);
-  if(b1&&t1.overall!==undefined){b1.textContent=t1.overall;b1.classList.remove('hidden');}
-  if(b2&&t2.overall!==undefined){b2.textContent=t2.overall;b2.classList.remove('hidden');}
-
-  const stEl=document.getElementById('st-'+u);
-  if(stEl){
-    if(isRun){const ph=s.currentPhase||s.phase||'';stEl.className='badge running';stEl.innerHTML=`<i class="fas fa-spinner fa-spin"></i> ${ph==='task1'?'Task 1':ph==='task2'?'Task 2':'...'}`;}
-    else if(hasErr){stEl.className='badge error';stEl.textContent='error';}
-    else if(isDone){stEl.className='badge done';stEl.textContent='done';}
-    else{stEl.className='badge';stEl.textContent='';}
-  }
-
-  const bd=document.getElementById('bd-'+u);if(!bd) return;
-  if(isRun){
-    const ph=s.currentPhase||s.phase||'';
-    bd.innerHTML=`<div class="phase"><i class="fas fa-spinner fa-spin"></i> Evaluating ${ph==='task1'?'Task 1':ph==='task2'?'Task 2':'...'}...</div>`;
-  }else if(isDone && !bd.dataset.rendered){
-    bd.innerHTML=buildScoreGrid(t1,t2,name);
-    bd.dataset.rendered='1';
-  }
-}
-
-function patchCardState(name, state){
-  if(!studentMap[name]) studentMap[name]={};
-  studentMap[name].displayStatus=state;
-  patchCard(name);
-}
-
-function buildScoreGrid(t1,t2,key){
-  if(!t1||!Object.keys(t1).some(k=>k!=='error'&&t1[k]!==undefined))
-    return `<div class="score-block"><h4>Task 1</h4><div style="color:var(--muted);font-size:var(--fs-sm)">no data</div></div>`;
-  if(t1.error)
-    return `<div class="score-block"><h4>Task 1</h4><div class="error-box">${esc(t1.error)}</div></div>`;
-  
-  const t1Rows=[['task_achievement','Task Achievement'],['coherence','Coherence'],['lexical','Lexical'],['grammar','Grammar']];
-  const t1Rs=t1Rows.map(([k,l])=>
-    `<div class="score-row"><span class="label">${l}</span><span class="value">${t1[k]!==undefined?t1[k]:'—'}</span></div>`
-  ).join('');
-  const t1Ovr=t1.overall!==undefined
-    ?`<div class="overall"><span class="label">Overall Band</span><div class="band">${t1.overall}</div></div>`:'';
-  
-  if(!t2||!Object.keys(t2).some(k=>k!=='error'&&t2[k]!==undefined))
-    return `<div class="score-block"><h4>Task 2</h4><div style="color:var(--muted);font-size:var(--fs-sm)">no data</div></div>`;
-  if(t2.error)
-    return `<div class="score-block"><h4>Task 2</h4><div class="error-box">${esc(t2.error)}</div></div>`;
-  
-  const t2Rows=[['task_response','Task Response'],['coherence','Coherence'],['lexical','Lexical'],['grammar','Grammar']];
-  const t2Rs=t2Rows.map(([k,l])=>
-    `<div class="score-row"><span class="label">${l}</span><span class="value">${t2[k]!==undefined?t2[k]:'—'}</span></div>`
-  ).join('');
-  const t2Ovr=t2.overall!==undefined
-    ?`<div class="overall"><span class="label">Overall Band</span><div class="band">${t2.overall}</div></div>`:'';
-  
-  const t1FeedbackBtn = t1.feedback ? `<button class="feedback-btn" onclick="toggleFeedback('${u}', 't1')">📋 View Task 1 Feedback</button>` : '';
-  const t2FeedbackBtn = t2.feedback ? `<button class="feedback-btn" onclick="toggleFeedback('${u}', 't2')">📋 View Task 2 Feedback</button>` : '';
-  
-  const t1FeedbackBox = t1.feedback ? `<div class="feedback-box" id="fb-t1-${u}">${esc(t1.feedback)}</div>` : '';
-  const t2FeedbackBox = t2.feedback ? `<div class="feedback-box" id="fb-t2-${u}">${esc(t2.feedback)}</div>` : '';
-  
-  return `<div class="score-grid">
-    <div class="score-block"><h4>Task 1</h4>${t1Rs}${t1Ovr}${t1FeedbackBtn}${t1FeedbackBox}</div>
-    <div class="score-block"><h4>Task 2</h4>${t2Rs}${t2Ovr}${t2FeedbackBtn}${t2FeedbackBox}</div>
-  </div>`;
-}
-
-// ── History ──
-async function loadHist(){
-  try{
-    const r=await fetch('/history');const data=await r.json();
-    const lst=document.getElementById('hlst');
-    if(!data.length){lst.innerHTML='<div class="no-history">No sessions yet. Complete a grading run to see history here.</div>';return;}
-    lst.innerHTML='';
-    data.forEach(sess=>{
-      const el=document.createElement('div');
-      el.className='history-session';
-      const studs=sess.results||[];
-      el.innerHTML=`
-        <div class="header" onclick="this.parentElement.classList.toggle('open')">
-          <div class="meta">
-            <div class="title"><span class="status-dot"></span>${esc(sess.name||'Unnamed Session')}</div>
-            <div class="date"><i class="fas fa-calendar"></i> ${sess.date}</div>
-          </div>
-          <div class="badge"><i class="fas fa-users"></i> ${sess.student_count} students</div>
-          <div class="actions">
-            <button class="btn" onclick="event.stopPropagation();downloadSession('${sess.id}','xlsx')"><i class="fas fa-file-excel"></i> Excel</button>
-            <button class="btn" onclick="event.stopPropagation();downloadSession('${sess.id}','docx')"><i class="fas fa-file-word"></i> Word</button>
-            <button class="btn primary" onclick="event.stopPropagation();viewSessionDetails('${sess.id}')"><i class="fas fa-eye"></i> Details</button>
-          </div>
-        </div>
-        <div class="body">
-          <div class="topics">
-            <div class="topic"><span class="label"><i class="fas fa-chart-bar"></i> Task 1</span><p>${esc(sess.task1_topic||'—')}</p></div>
-            <div class="topic"><span class="label"><i class="fas fa-pen"></i> Task 2</span><p>${esc(sess.task2_topic||'—')}</p></div>
-          </div>
-          <div class="students-grid">${studs.map(s=>hstu(s,sess.id)).join('')}</div>
-        </div>`;
-      lst.appendChild(el);
-    });
-  }catch(e){document.getElementById('hlst').innerHTML='<div class="no-history">Failed to load history.</div>';}
-}
-
-async function downloadSession(id, format){
-  try{
-    const r=await fetch(`/download/session/${id}/${format}`);
-    if(r.ok){
-      const blob=await r.blob();
-      const url=window.URL.createObjectURL(blob);
-      const a=document.createElement('a');
-      a.href=url;
-      a.download=`session_${id}.${format}`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      a.remove();
-    }else{
-      alert('Failed to download session');
-    }
-  }catch(e){
-    alert('Download failed: '+e.message);
-  }
-}
-
-function viewSessionDetails(id){
-  // Highlight the session
-  const session=document.querySelector(`.history-session .badge:contains('${id}')`).closest('.history-session');
-  if(session){
-    session.classList.add('open');
-    session.scrollIntoView({behavior:'smooth',block:'center'});
-  }
-}
-
-function hstu(s,sid){
-  const t1=s.task1_scores||{},t2=s.task2_scores||{};
-  const ini=s.student.split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
-  const k=sid+'_'+s.student.replace(/\s/g,'_');
-  const b1=t1.overall!==undefined?`<span class="chip t1">T1:${t1.overall}</span>`:'';
-  const b2=t2.overall!==undefined?`<span class="chip t2">T2:${t2.overall}</span>`:'';
-  return `<div class="history-student">
-    <div class="header" onclick="this.parentElement.classList.toggle('open')">
-      <div class="avatar">${ini}</div>
-      <div class="name">${esc(s.student)}${s.student_id?` <span style="color:var(--muted)">${esc(s.student_id)}</span>`:''}</div>
-      <div class="chips">${b1}${b2}</div>
-    </div>
-    <div class="body">${buildScoreGrid(t1,t2,k)}</div>
-  </div>`;
-}
-
-// ── Utils ──
-function uid(name){return name.replace(/[^a-zA-Z0-9]/g,'_');}
-function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
-
-// ── Feedback Toggle ──
-function toggleFeedback(name, taskType){
-  const u = uid(name);
-  const fbEl = document.getElementById(`fb-${taskType}-${u}`);
-  if(fbEl){
-    fbEl.classList.toggle('open');
-  }
-}
-
-// ── Theme Toggle ──
-function toggleTheme(){
-  const currentTheme = document.body.getAttribute('data-theme');
-  const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-  applyTheme(newTheme);
-  updateThemeUI(newTheme);
-  // Also update settings
-  if(currentSettings.ui){
-    currentSettings.ui.theme = newTheme;
-    saveThemeToSettings(newTheme);
-  }
-}
-
-function updateThemeUI(theme){
-  const icon = document.getElementById('theme-icon');
-  const text = document.getElementById('theme-text');
-  if(theme === 'dark'){
-    icon.className = 'fas fa-moon';
-    text.textContent = 'Dark';
-  } else {
-    icon.className = 'fas fa-sun';
-    text.textContent = 'Light';
-  }
-}
-
-async function saveThemeToSettings(theme){
-  try{
-    const payload = {
-      neural_network: currentSettings.neural_network || {},
-      prompts: currentSettings.prompts || {},
-      ui: { ...currentSettings.ui, theme: theme }
-    };
-    await fetch('/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-  }catch(e){
-    console.error('Failed to save theme to settings');
-  }
-}
-
-// ── State Restoration ──
-async function restoreState(){
-  try{
-    const r=await fetch('/progress');const s=await r.json();
-    if(s.running||(s.total>0&&s.done<s.total)){
-      // Show restore banner
-      showRestoreBanner(s);
-      // Auto-restore progress
-      applyState(s);
-      pollProgress();
-    }
-  }catch(e){
-    console.log('No active session to restore');
-  }
-}
-
-function showRestoreBanner(state){
-  const container=document.querySelector('.main');
-  const banner=document.createElement('div');
-  banner.className='restore-banner';
-  banner.innerHTML=`
-    <div class="left">
-      <i class="fas fa-history" style="color:var(--accent4);font-size:1.2rem"></i>
-      <div>
-        <div style="font-weight:700;color:var(--text)">Session Restored</div>
-        <div style="font-size:var(--fs-sm);color:var(--muted2)">Grading in progress: ${state.done||0}/${state.total||0} (${Math.round((state.done||0)/(state.total||1)*100)}%)</div>
-      </div>
-    </div>
-    <div class="actions">
-      <button class="btn-secondary" onclick="this.parentElement.parentElement.remove()">Close</button>
-      <button class="btn-primary" style="padding:8px 16px;font-size:var(--fs-sm)" onclick="document.getElementById('pbwrap').style.display='block';this.parentElement.parentElement.remove()">Show Monitor</button>
-    </div>
-  `;
-  container.parentNode.insertBefore(banner, container);
-}
-
-// ── Init ──
-(function init(){
-  const savedTheme=localStorage.getItem('theme')||'light';
-  const savedFont=localStorage.getItem('font-size')||'medium';
-  const savedAnim=localStorage.getItem('animations')||'true';
-  applyTheme(savedTheme);
-  applyFontSize(savedFont);
-  applyAnimations(savedAnim);
-  updateThemeUI(savedTheme);
-  document.getElementById('setting-theme').value=savedTheme;
-  document.getElementById('setting-font').value=savedFont;
-  document.getElementById('setting-anim').value=savedAnim;
-  
-  // Restore state after a short delay
-  setTimeout(restoreState, 500);
-})();
-</script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

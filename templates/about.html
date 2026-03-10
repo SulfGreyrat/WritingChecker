@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About - IELTS Writing Grader</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>IELTS Grader</h1>
+                <button class="sidebar-toggle" id="sidebar-toggle">✕</button>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#dashboard" class="nav-link" data-page="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+                <a href="#history" class="nav-link" data-page="history">
+                    <span class="nav-icon">🕘</span>
+                    <span class="nav-text">History</span>
+                </a>
+                <a href="#statistics" class="nav-link" data-page="statistics">
+                    <span class="nav-icon">📈</span>
+                    <span class="nav-text">Statistics</span>
+                </a>
+                <a href="#settings" class="nav-link" data-page="settings">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-text">Settings</span>
+                </a>
+                <a href="#about" class="nav-link active" data-page="about">
+                    <span class="nav-icon">ℹ️</span>
+                    <span class="nav-text">About Project</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <button class="sidebar-toggle" id="sidebar-toggle-top">☰</button>
+                <h2 id="page-title">About Project</h2>
+                <div class="top-bar-actions">
+                    <button class="theme-toggle" id="theme-toggle" title="Toggle theme">🌓</button>
+                </div>
+            </header>
+
+            <!-- About Page Content -->
+            <section id="about" class="page active">
+                <div class="page-header">
+                    <h1>About Project</h1>
+                    <p>Learn more about the IELTS Writing Grader</p>
+                </div>
+
+                <div class="about-content">
+                    <div class="card">
+                        <div class="card-body">
+                            <h3>IELTS Writing Grader</h3>
+                            <p>A tool for evaluating IELTS essays using a local LLM through LM Studio. This application provides automated scoring based on official IELTS band descriptors.</p>
+                            
+                            <div class="feature-list">
+                                <div class="feature-item">
+                                    <span class="feature-icon">🤖</span>
+                                    <div>
+                                        <h4>AI-Powered Evaluation</h4>
+                                        <p>Uses local LLM for consistent, objective scoring</p>
+                                    </div>
+                                </div>
+                                <div class="feature-item">
+                                    <span class="feature-icon">📊</span>
+                                    <div>
+                                        <h4>Comprehensive Analysis</h4>
+                                        <p>Evaluates all IELTS writing criteria: Task Achievement, Coherence, Lexical, and Grammar</p>
+                                    </div>
+                                </div>
+                                <div class="feature-item">
+                                    <span class="feature-icon">📁</span>
+                                    <div>
+                                        <h4>Flexible Input</h4>
+                                        <p>Supports DOCX essays, XLSX templates, and visual Task 1 inputs</p>
+                                    </div>
+                                </div>
+                                <div class="feature-item">
+                                    <span class="feature-icon">💾</span>
+                                    <div>
+                                        <h4>Local Processing</h4>
+                                        <p>All data processed locally for privacy and security</p>
+                                    </div>
+                                </div>
+                                <div class="feature-item">
+                                    <span class="feature-icon">📈</span>
+                                    <div>
+                                        <h4>Progress Tracking</h4>
+                                        <p>Real-time progress monitoring and detailed result analysis</p>
+                                    </div>
+                                </div>
+                                <div class="feature-item">
+                                    <span class="feature-icon">🔧</span>
+                                    <div>
+                                        <h4>Customizable</h4>
+                                        <p>Configurable prompts and model settings for different use cases</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Technical Details</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="tech-grid">
+                                <div class="tech-item">
+                                    <h4>Backend</h4>
+                                    <ul>
+                                        <li>Python Flask application</li>
+                                        <li>LM Studio integration for local LLM</li>
+                                        <li>DOCX and XLSX file processing</li>
+                                        <li>JSON-based progress tracking</li>
+                                    </ul>
+                                </div>
+                                <div class="tech-item">
+                                    <h4>Frontend</h4>
+                                    <ul>
+                                        <li>Modern HTML5 and CSS3</li>
+                                        <li>Vanilla JavaScript (no frameworks)</li>
+                                        <li>Responsive design</li>
+                                        <li>Light and dark themes</li>
+                                    </ul>
+                                </div>
+                                <div class="tech-item">
+                                    <h4>AI Evaluation</h4>
+                                    <ul>
+                                        <li>Official IELTS band descriptors</li>
+                                        <li>Task-specific scoring criteria</li>
+                                        <li>Consistent calibration</li>
+                                        <li>Examiner feedback generation</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Author Information</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="author-info">
+                                <div class="author-avatar">👤</div>
+                                <div class="author-details">
+                                    <h4>Developer</h4>
+                                    <p>Created for personal use to streamline IELTS essay grading process</p>
+                                    <p><strong>Purpose:</strong> Provide consistent, objective evaluation of IELTS writing tasks using AI technology while maintaining data privacy through local processing.</p>
+                                    
+                                    <div class="author-stats">
+                                        <div class="stat-item">
+                                            <span class="stat-label">Project Type:</span>
+                                            <span class="stat-value">Personal Tool</span>
+                                        </div>
+                                        <div class="stat-item">
+                                            <span class="stat-label">Primary Use:</span>
+                                            <span class="stat-value">IELTS Essay Evaluation</span>
+                                        </div>
+                                        <div class="stat-item">
+                                            <span class="stat-label">Technology:</span>
+                                            <span class="stat-value">Python + Flask + Local LLM</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Usage Guidelines</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="guidelines">
+                                <div class="guideline-item">
+                                    <span class="guideline-icon">⚠️</span>
+                                    <div>
+                                        <h4>For Personal Use</h4>
+                                        <p>This tool is designed for personal use and educational purposes. Results should be used as guidance rather than official IELTS scores.</p>
+                                    </div>
+                                </div>
+                                <div class="guideline-item">
+                                    <span class="guideline-icon">🔒</span>
+                                    <div>
+                                        <h4>Data Privacy</h4>
+                                        <p>All essay processing happens locally. No data is sent to external servers, ensuring complete privacy and security.</p>
+                                    </div>
+                                </div>
+                                <div class="guideline-item">
+                                    <span class="guideline-icon">🎯</span>
+                                    <div>
+                                        <h4>Calibration</h4>
+                                        <p>The AI is calibrated to follow official IELTS band descriptors. Regular updates to prompts may be needed for optimal accuracy.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
